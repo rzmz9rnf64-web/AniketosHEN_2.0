@@ -108,6 +108,7 @@ void start_worker_threads(pthread_t *ipc_thread) {
   start_detached_thread(vsync_fps_sampler_thread);
   start_detached_thread(system_language_poll_thread);
   start_detached_thread(resume_recovery_thread);
+  start_detached_thread(toolbox_watch_thread);
   start_detached_thread(services_startup_thread);
   start_detached_thread(mounts_maintenance_thread);
   pthread_t app_jailbreak_thread {};

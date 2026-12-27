@@ -44,6 +44,25 @@ bool touch_file(const char *path) {
   return true;
 }
 
+static void sync_parent_directory(const char *path) {
+  char parent[1024];
+  const int n = snprintf(parent, sizeof(parent), "%s", path ? path : "");
+  if (n <= 0 || (size_t)n >= sizeof(parent))
+    return;
+  char *slash = strrchr(parent, '/');
+  if (!slash)
+    return;
+  if (slash == parent)
+    slash[1] = '\0';
+  else
+    *slash = '\0';
+  const int dir_fd = open(parent, O_RDONLY);
+  if (dir_fd >= 0) {
+    (void)fsync(dir_fd);
+    close(dir_fd);
+  }
+}
+
 bool write_file_atomic(const char *path, const void *data, size_t size) {
   if (path == NULL || path[0] == '\0' || (size > 0 && data == NULL)) {
     return false;
@@ -91,6 +110,7 @@ bool write_file_atomic(const char *path, const void *data, size_t size) {
     unlink(temp_path);
     return false;
   }
+  sync_parent_directory(path);
   return true;
 }
 

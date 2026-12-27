@@ -39,6 +39,7 @@ void *system_language_poll_thread(void *args) noexcept;
 bool cmd_enable_toolbox();
 void toolbox_on_new_shellui(pid_t pid);
 void toolbox_on_resume();
+void *toolbox_watch_thread(void *args) noexcept;
 
 void *IPC_loop(void *args);
 void *control_tcp_loop(void *args);

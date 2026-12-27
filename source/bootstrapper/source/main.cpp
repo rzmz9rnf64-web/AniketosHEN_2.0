@@ -131,6 +131,7 @@ int main(void) {
   bootstrap_safety_flush(icon_ready);
 
   bootstrap_filesystem_disable_updates();
+  bootstrap_filesystem_restore_readonly();
 
   const BootstrapLaunchPlan plan = {
       .kstuff_autoload = config.kstuff_autoload && level < ANIKETOS_BOOT_MINIMAL,

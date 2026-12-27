@@ -56,8 +56,7 @@ constexpr const char *kSandboxRoot = "/mnt/sandbox/";
 constexpr const char *kSandboxSystemTmp = "system_tmp/";
 constexpr const char *kUserDataPath = "/user/data";
 constexpr const char *kShellUiTitleId = "NPXS40087";
-constexpr const char *kOwnedMountsFile =
-    ANIKETOS_SYSTEM_TMP_ROOT "/sandbox_mounts.txt";
+constexpr const char *kOwnedMountsFile = ANIKETOS_SYSTEM_TMP_SANDBOX_MOUNTS;
 constexpr const char *kDriveSubdir = "mnt/";
 constexpr int64_t kSandboxSettleSeconds = 10;
 constexpr uint64_t kReapGraceMs = 45000;

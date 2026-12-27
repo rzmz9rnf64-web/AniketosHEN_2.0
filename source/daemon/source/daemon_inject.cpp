@@ -15,6 +15,7 @@
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
 #include <mutex>
 #include <pthread.h>
 #include <unistd.h>
@@ -312,4 +313,32 @@ void toolbox_on_resume() {
 
 bool cmd_enable_toolbox() {
   return toolbox_inject_immediate();
+}
+
+void *toolbox_watch_thread(void *) noexcept {
+  pid_t queued_pid = 0;
+  long long last_attempt_ms = 0;
+  while (!g_stack_shutting_down.load(std::memory_order_acquire)) {
+    const pid_t pid = toolbox_live_pid();
+    if (pid > 1) {
+      if (toolbox_already_ready(pid)) {
+        queued_pid = pid;
+      } else {
+        timespec now_ts{};
+        (void)clock_gettime(CLOCK_MONOTONIC, &now_ts);
+        const long long now_ms =
+            static_cast<long long>(now_ts.tv_sec) * 1000LL +
+            now_ts.tv_nsec / 1000000LL;
+        if (pid != queued_pid || now_ms - last_attempt_ms >= 30000LL) {
+          queued_pid = pid;
+          last_attempt_ms = now_ms;
+          start_rest_inject(pid);
+        }
+      }
+    } else {
+      queued_pid = 0;
+    }
+    sleep(2);
+  }
+  return nullptr;
 }

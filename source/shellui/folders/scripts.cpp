@@ -98,7 +98,7 @@ std::mutex apps_lock;
 std::vector<TrackedApp> tracked_apps;
 unsigned last_instance = 0;
 
-constexpr char kHandleFile[] = ANIKETOS_SYSTEM_TMP_ROOT "/shellui_gchandles.txt";
+constexpr char kHandleFile[] = ANIKETOS_SYSTEM_TMP_SHELLUI_HANDLES;
 std::atomic<bool> apps_adopted{false};
 
 void save_handles() {

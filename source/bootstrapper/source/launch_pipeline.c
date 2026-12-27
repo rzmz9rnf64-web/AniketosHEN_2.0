@@ -125,11 +125,6 @@ static bool launch_kstuff(uint32_t firmware_version, bool autoload,
     return false;
   }
 
-  if (bootstrap_kstuff_too_new(firmware_version)) {
-    aniketos_ready_signal(ANIKETOS_READY_KSTUFF);
-    return false;
-  }
-
   uint8_t *override_elf = NULL;
   size_t override_size = 0;
   if (user_override && if_exists(ANIKETOS_DIST_DATA_ROOT "/kstuff.elf")) {
@@ -139,6 +134,13 @@ static bool launch_kstuff(uint32_t firmware_version, bool autoload,
       bootstrap_notify("notify.kstuff.load_failed");
       return false;
     }
+  }
+
+  /* A kstuff.elf the user put in place is their choice for their firmware;
+     the built-in one only runs where it is known to work. */
+  if (!override_elf && bootstrap_kstuff_too_new(firmware_version)) {
+    aniketos_ready_signal(ANIKETOS_READY_KSTUFF);
+    return false;
   }
 
   bootstrap_step("kstuff load (%s)", override_elf ? "kstuff.elf" : "built-in");
@@ -151,10 +153,24 @@ static bool launch_kstuff(uint32_t firmware_version, bool autoload,
     return false;
   }
 
+  /* On 14.xx no-TF kstuff the legacy mprotect probe may stay false; accept a
+     live kstuff process after a short settle time so ShadowMountPlus and the
+     daemon are not blocked on a false readiness signal. */
+  int no_tf_seen = 0;
   for (int waited = 0; waited <= 15000; waited += 20) {
-    if (kstuff_already_running()) {
+    if (kstuff_mprotect_ready()) {
       aniketos_ready_signal(ANIKETOS_READY_KSTUFF);
       return true;
+    }
+    if (kstuff_process_running()) {
+      no_tf_seen++;
+      if (no_tf_seen >= 50) { /* ~1 s after the process appears */
+        aniketos_ready_signal(ANIKETOS_READY_KSTUFF);
+        usleep(1000 * 1000);
+        return true;
+      }
+    } else {
+      no_tf_seen = 0;
     }
     usleep(20 * 1000);
   }

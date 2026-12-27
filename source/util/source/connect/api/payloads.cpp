@@ -232,7 +232,10 @@ void get_payload(Request &req, Response &res) {
 
 bool kstuff_running() {
   static char probe[100];
-  return sceKernelMprotect(probe, sizeof(probe), 0x7) == 0;
+  if (sceKernelMprotect(probe, sizeof(probe), 0x7) == 0)
+    return true;
+  /* 14.xx no-TF kstuff may not expose the legacy mprotect capability. */
+  return aniketos_find_pid_substr("kstuff") > 0;
 }
 
 bool hen_copy(const std::string &path) {

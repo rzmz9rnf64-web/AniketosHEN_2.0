@@ -4,6 +4,7 @@
 #include "bootstrap_filesystem.h"
 
 #include "bootstrap_notify.h"
+#include <errno.h>
 #include <stddef.h>
 #include <sys/_iovec.h>
 #include <sys/mount.h>
@@ -13,7 +14,7 @@
 #define BUILD_IOVEC(value)                                                     \
   { .iov_base = (void *)(value), .iov_len = __builtin_strlen(value) + 1 }
 
-static bool remount(const char *device, const char *path) {
+static bool remount(const char *device, const char *path, bool read_only) {
   struct iovec iov[] = {
       BUILD_IOVEC("fstype"),   BUILD_IOVEC("exfatfs"),
       BUILD_IOVEC("fspath"),   BUILD_IOVEC(path),
@@ -23,7 +24,8 @@ static bool remount(const char *device, const char *path) {
       BUILD_IOVEC("async"),    {NULL, 0},
       BUILD_IOVEC("ignoreacl"), {NULL, 0},
   };
-  return nmount(iov, sizeof(iov) / sizeof(iov[0]), MNT_UPDATE) == 0;
+  const int flags = MNT_UPDATE | (read_only ? MNT_RDONLY : 0);
+  return nmount(iov, sizeof(iov) / sizeof(iov[0]), flags) == 0;
 }
 
 void bootstrap_filesystem_create_directories(void) {
@@ -35,11 +37,11 @@ void bootstrap_filesystem_create_directories(void) {
 }
 
 bool bootstrap_filesystem_mount_system(void) {
-  if (!remount("/dev/ssd0.system_ex", "/system_ex")) {
+  if (!remount("/dev/ssd0.system_ex", "/system_ex", false)) {
     bootstrap_notify("notify.mount.system_ex");
     return false;
   }
-  if (!remount("/dev/ssd0.system", "/system")) {
+  if (!remount("/dev/ssd0.system", "/system", false)) {
     bootstrap_notify("notify.mount.system");
     return false;
   }
@@ -49,5 +51,18 @@ bool bootstrap_filesystem_mount_system(void) {
 void bootstrap_filesystem_disable_updates(void) {
   (void)unlink("/update/PS5UPDATE.PUP");
   (void)unlink("/update/PS5UPDATE.PUP.net.temp");
-  (void)unmount("/update", MNT_FORCE);
+  /* Make the removal durable before detaching the filesystem. */
+  sync();
+  if (unmount("/update", 0) < 0)
+    (void)unmount("/update", MNT_FORCE);
+}
+
+void bootstrap_filesystem_restore_readonly(void) {
+  /* Leave the system partitions as the firmware mounted them. Nothing in the
+     normal start needs them writable after the icon and update files; keeping
+     them read-only avoids dirty exfat metadata if the console crashes or loses
+     power while HEN is active. */
+  sync();
+  (void)remount("/dev/ssd0.system", "/system", true);
+  (void)remount("/dev/ssd0.system_ex", "/system_ex", true);
 }

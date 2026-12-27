@@ -6,15 +6,26 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "distribution.h"
+
 #if defined(ANIKETOS_HOST_TEST)
 #define ANIKETOS_SYSTEM_TMP_ROOT "/tmp/onionhen"
+#define ANIKETOS_SYSTEM_TMP_PERSIST_ROOT ANIKETOS_SYSTEM_TMP_ROOT
 #else
 #define ANIKETOS_SYSTEM_TMP_ROOT "/system_tmp/onionhen"
+/* The PS5 /system_tmp tmpfs is only 16 blocks. Keep sockets, readiness
+ * markers and boot-session markers there, but place regular cross-process
+ * scratch files on the persistent data filesystem where space is ample. */
+#define ANIKETOS_SYSTEM_TMP_PERSIST_ROOT ANIKETOS_DIST_USER_DATA_ROOT
 #endif
 
 #define ANIKETOS_SYSTEM_TMP_IPC_ROOT ANIKETOS_SYSTEM_TMP_ROOT "/ipc"
 #define ANIKETOS_SYSTEM_TMP_READY_ROOT ANIKETOS_SYSTEM_TMP_ROOT "/ready"
 #define ANIKETOS_SYSTEM_TMP_PID_ROOT ANIKETOS_SYSTEM_TMP_ROOT "/pid"
+#define ANIKETOS_SYSTEM_TMP_SANDBOX_MOUNTS                                      \
+  ANIKETOS_SYSTEM_TMP_PERSIST_ROOT "/sandbox_mounts.txt"
+#define ANIKETOS_SYSTEM_TMP_SHELLUI_HANDLES                                     \
+  ANIKETOS_SYSTEM_TMP_PERSIST_ROOT "/shellui_gchandles.txt"
 
 #define ANIKETOS_SYSTEM_TMP_CRIT_SOCKET ANIKETOS_SYSTEM_TMP_IPC_ROOT "/crit_service"
 #define ANIKETOS_SYSTEM_TMP_UTIL_SOCKET ANIKETOS_SYSTEM_TMP_IPC_ROOT "/util_service"
@@ -28,7 +39,7 @@
   ANIKETOS_SYSTEM_TMP_PID_ROOT "/onion_elfldr_9020.busy"
 #define ANIKETOS_SYSTEM_TMP_APP_LAUNCHED ANIKETOS_SYSTEM_TMP_ROOT "/app_launched"
 #define ANIKETOS_SYSTEM_TMP_PATCH_PLUGIN ANIKETOS_SYSTEM_TMP_ROOT "/patch_plugin"
-#define ANIKETOS_SYSTEM_TMP_FPS_SAMPLE ANIKETOS_SYSTEM_TMP_ROOT "/fps_sample"
+#define ANIKETOS_SYSTEM_TMP_FPS_SAMPLE ANIKETOS_SYSTEM_TMP_PERSIST_ROOT "/fps_sample"
 
 static inline bool aniketos_system_tmp_pid_path(char *out, size_t out_sz,
                                              const char *key) {

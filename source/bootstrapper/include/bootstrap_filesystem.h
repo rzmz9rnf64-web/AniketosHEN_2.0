@@ -10,6 +10,7 @@ extern "C" {
 void bootstrap_filesystem_create_directories(void);
 bool bootstrap_filesystem_mount_system(void);
 void bootstrap_filesystem_disable_updates(void);
+void bootstrap_filesystem_restore_readonly(void);
 
 #ifdef __cplusplus
 }
