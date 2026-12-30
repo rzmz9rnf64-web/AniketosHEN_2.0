@@ -44,6 +44,7 @@ enum class Page : unsigned char {
   Connect,
   BtAudio,
   ApexPatches,
+  ApexGames,
   FolderSort,
 };
 
@@ -111,7 +112,8 @@ constexpr bool restores_parent_on_pop(Page page) {
          page == Page::PayloadPostInstall || page == Page::PayloadProgress ||
          page == Page::HenUpdateOptions || page == Page::HenUpdateReleases ||
          page == Page::HenUpdateProgress || page == Page::Connect ||
-         page == Page::BtAudio || page == Page::ApexPatches;
+         page == Page::BtAudio || page == Page::ApexPatches ||
+         page == Page::ApexGames;
 }
 
 enum class PayloadCenterPage : unsigned char {
@@ -228,6 +230,12 @@ inline bool is_apex_patches_resource(std::string_view resource) {
   std::string_view relative;
   return settings_plugins_relative(resource, &relative) &&
          relative == "apex_patches.xml";
+}
+
+inline bool is_apex_games_resource(std::string_view resource) {
+  std::string_view relative;
+  return settings_plugins_relative(resource, &relative) &&
+         relative == "apex_games.xml";
 }
 
 inline bool is_folder_sort_resource(std::string_view resource) {

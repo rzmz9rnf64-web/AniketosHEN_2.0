@@ -10,6 +10,7 @@
  * launch count are written by the util game hook (apex_game_hook.cpp). */
 #include "api_common.hpp"
 #include "apex/games/game_settings.hpp"
+#include "apex_120hz.hpp"
 #include "apex_game_hook.hpp"
 #include "connect/api.hpp"
 #include "connect/http.hpp"
@@ -62,6 +63,18 @@ cJSON *session_json() {
                           static_cast<double>(hook.elapsed_seconds));
   cJSON_AddNumberToObject(data, "session_count",
                           static_cast<double>(hook.session_count));
+  Apex120HzStatus hz;
+  apex_120hz_snapshot(&hz);
+  cJSON *video = cJSON_CreateObject();
+  cJSON_AddBoolToObject(video, "active", hz.active);
+  cJSON_AddStringToObject(video, "title_id", hz.title_id.c_str());
+  cJSON_AddStringToObject(video, "state", hz.state.c_str());
+  cJSON_AddStringToObject(video, "message", hz.message.c_str());
+  cJSON_AddNumberToObject(video, "supported", hz.supported);
+  cJSON_AddNumberToObject(video, "configured", hz.configured);
+  cJSON_AddNumberToObject(video, "hooked_imports",
+                          static_cast<double>(hz.hooked_imports));
+  cJSON_AddItemToObject(data, "video120", video);
   return data;
 }
 

@@ -1,6 +1,7 @@
 /* Project ApexHEN - per-game settings store implementation. */
 #include "apex/games/game_settings.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -225,6 +226,61 @@ std::string format_playtime(uint64_t seconds) {
   if (hours < 24)
     return std::to_string(hours) + "h " + std::to_string(minutes % 60) + "m";
   return std::to_string(hours / 24) + "d " + std::to_string(hours % 24) + "h";
+}
+
+void reset_stats(GameSettingsStore *store, const std::string &title_id) {
+  if (store == nullptr)
+    return;
+  GameSettings *entry = store->find(title_id);
+  if (entry == nullptr)
+    return;
+  entry->playtime_seconds = 0;
+  entry->launches = 0;
+}
+
+std::vector<const GameSettings *>
+sorted_for_display(const GameSettingsStore &store) {
+  std::vector<const GameSettings *> out;
+  out.reserve(store.entries.size());
+  for (const GameSettings &entry : store.entries)
+    if (!entry.title_id.empty())
+      out.push_back(&entry);
+  std::stable_sort(out.begin(), out.end(),
+                   [](const GameSettings *a, const GameSettings *b) {
+                     if (a->last_played_unix != b->last_played_unix)
+                       return a->last_played_unix > b->last_played_unix;
+                     return a->title_id < b->title_id;
+                   });
+  return out;
+}
+
+Hz120Result classify_120hz(bool requested, int supported, int hook_result,
+                           bool display_has_120hz) {
+  if (!requested)
+    return Hz120Result::NotRequested;
+  if (hook_result == 1)
+    return Hz120Result::On;
+  if (supported <= 0 && !display_has_120hz)
+    return Hz120Result::DisplayUnsupported;
+  return Hz120Result::GameUnsupported;
+}
+
+const char *hz120_result_name(Hz120Result result) {
+  switch (result) {
+  case Hz120Result::NotRequested:
+    return "not-requested";
+  case Hz120Result::On:
+    return "on";
+  case Hz120Result::DisplayUnsupported:
+    return "display-unsupported";
+  case Hz120Result::GameUnsupported:
+    return "game-unsupported";
+  }
+  return "unknown";
+}
+
+bool should_apply_120hz(const GameSettings *entry) {
+  return entry != nullptr && entry->allow_120hz;
 }
 
 } // namespace apex::games

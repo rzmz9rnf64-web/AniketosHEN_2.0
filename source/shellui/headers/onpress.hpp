@@ -64,6 +64,7 @@ const OnPressPrefixEntry *onpress_update_prefix(size_t *count);
 const OnPressExactEntry *onpress_bt_audio_exact(size_t *count);
 const OnPressPrefixEntry *onpress_bt_audio_prefix(size_t *count);
 const OnPressPrefixEntry *onpress_apex_patches_prefix(size_t *count);
+const OnPressPrefixEntry *onpress_apex_games_prefix(size_t *count);
 const OnPressExactEntry *onpress_folders_exact(size_t *count);
 const OnPressPrefixEntry *onpress_folders_prefix(size_t *count);
 

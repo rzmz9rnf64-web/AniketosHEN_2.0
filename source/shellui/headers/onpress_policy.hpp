@@ -35,6 +35,7 @@ constexpr OnPressDomain onpress_domain_for_page(Page page) {
   case Page::Kbm:
   case Page::BtAudio:
   case Page::ApexPatches:
+  case Page::ApexGames:
   case Page::FolderSort:
     return OnPressDomain::Root;
   case Page::PayloadCenter:

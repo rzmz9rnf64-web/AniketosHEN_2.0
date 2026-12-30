@@ -57,4 +57,32 @@ void record_launch(GameSettingsStore *store, const std::string &title_id,
 /* Human-readable duration: "45s", "12m", "1h 5m", "2d 3h". */
 std::string format_playtime(uint64_t seconds);
 
+/* Clears the playtime counter and launch count of a game, keeping the
+ * 120 Hz flag, name and plugin profile. */
+void reset_stats(GameSettingsStore *store, const std::string &title_id);
+
+/* Entries ordered for the Toolbox page: most recently played first, then by
+ * title id. Returned pointers stay valid while the store is alive. */
+std::vector<const GameSettings *>
+sorted_for_display(const GameSettingsStore &store);
+
+/* Per-game 120 Hz apply result, mirroring the in-game video output hook:
+ * requested false -> NotRequested; hook result 1 -> On; supported <= 0 with
+ * no display capability seen yet -> DisplayUnsupported; anything else (the
+ * game never opened video output, ConfigureOutput failed, or the display is
+ * 120 Hz capable but the game refused) -> GameUnsupported. */
+enum class Hz120Result {
+  NotRequested,
+  On,
+  DisplayUnsupported,
+  GameUnsupported,
+};
+
+Hz120Result classify_120hz(bool requested, int supported, int hook_result,
+                           bool display_has_120hz);
+const char *hz120_result_name(Hz120Result result);
+
+/* True when the launch hook should install the 120 Hz video output hook. */
+bool should_apply_120hz(const GameSettings *entry);
+
 } // namespace apex::games

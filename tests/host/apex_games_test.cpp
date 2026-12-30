@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 #ifdef _WIN32
 #include <direct.h>
@@ -294,6 +295,94 @@ static void test_session_tracker() {
   CHECK(!tracker.in_session());
 }
 
+static void test_reset_stats() {
+  GameSettingsStore store;
+  GameSettings &a = store.upsert("PPSA99021");
+  a.name = "Mariachii";
+  a.allow_120hz = true;
+  a.plugin_profile = "performance";
+  a.playtime_seconds = 5400;
+  a.last_played_unix = 1798000500ull;
+  a.launches = 7;
+
+  reset_stats(&store, " ppsa99021 ");
+  const GameSettings *pa = store.find("PPSA99021");
+  CHECK(pa != nullptr);
+  CHECK(pa->playtime_seconds == 0);
+  CHECK(pa->launches == 0);
+  // Settings and history survive a stats reset.
+  CHECK(pa->allow_120hz);
+  CHECK(pa->plugin_profile == "performance");
+  CHECK(pa->name == "Mariachii");
+  CHECK(pa->last_played_unix == 1798000500ull);
+
+  // Unknown titles and null stores are ignored.
+  reset_stats(&store, "PPSA00000");
+  reset_stats(nullptr, "PPSA99021");
+  CHECK(store.entries.size() == 1);
+}
+
+static void test_sorted_for_display() {
+  GameSettingsStore store;
+  GameSettings &old = store.upsert("PPSA00003");
+  old.last_played_unix = 100;
+  GameSettings &newest = store.upsert("PPSA00001");
+  newest.last_played_unix = 300;
+  GameSettings &tie_b = store.upsert("PPSA00004");
+  tie_b.last_played_unix = 200;
+  GameSettings &tie_a = store.upsert("PPSA00002");
+  tie_a.last_played_unix = 200;
+
+  const std::vector<const GameSettings *> order =
+      sorted_for_display(store);
+  CHECK(order.size() == 4);
+  if (order.size() == 4) {
+    CHECK(order[0]->title_id == "PPSA00001"); // newest first
+    CHECK(order[1]->title_id == "PPSA00002"); // ties by title id
+    CHECK(order[2]->title_id == "PPSA00004");
+    CHECK(order[3]->title_id == "PPSA00003");
+  }
+
+  GameSettingsStore empty;
+  CHECK(sorted_for_display(empty).empty());
+}
+
+static void test_120hz_classify() {
+  // Not requested: never On, even when the hook reported success.
+  CHECK(classify_120hz(false, 1, 1, true) == Hz120Result::NotRequested);
+  CHECK(classify_120hz(false, 1, 0, false) == Hz120Result::NotRequested);
+
+  // hook result 1 means ConfigureOutput went through: 120 Hz is on.
+  CHECK(classify_120hz(true, 1, 1, true) == Hz120Result::On);
+  CHECK(classify_120hz(true, 0, 1, false) == Hz120Result::On);
+
+  // No 120 Hz capability seen anywhere: the display is the limit.
+  CHECK(classify_120hz(true, 0, 2, false) ==
+        Hz120Result::DisplayUnsupported);
+  CHECK(classify_120hz(true, -1, 2, false) ==
+        Hz120Result::DisplayUnsupported);
+
+  // Display is capable but the game/hook did not enable it.
+  CHECK(classify_120hz(true, 1, 3, false) == Hz120Result::GameUnsupported);
+  CHECK(classify_120hz(true, 0, 2, true) == Hz120Result::GameUnsupported);
+  CHECK(classify_120hz(true, 0, 0, true) == Hz120Result::GameUnsupported);
+
+  CHECK(std::string(hz120_result_name(Hz120Result::NotRequested)) ==
+        "not-requested");
+  CHECK(std::string(hz120_result_name(Hz120Result::On)) == "on");
+  CHECK(std::string(hz120_result_name(Hz120Result::DisplayUnsupported)) ==
+        "display-unsupported");
+  CHECK(std::string(hz120_result_name(Hz120Result::GameUnsupported)) ==
+        "game-unsupported");
+
+  GameSettings entry;
+  entry.title_id = "PPSA99021";
+  CHECK(!should_apply_120hz(nullptr));
+  CHECK(!should_apply_120hz(&entry));
+  entry.allow_120hz = true;
+  CHECK(should_apply_120hz(&entry));
+}
+
 int main() {
   test_normalize_title_id();
   test_serialize_parse_roundtrip();
@@ -303,6 +392,9 @@ int main() {
   test_format_playtime();
   test_file_roundtrip();
   test_session_tracker();
+  test_reset_stats();
+  test_sorted_for_display();
+  test_120hz_classify();
   std::printf("%d checks, %d failures\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;
 }

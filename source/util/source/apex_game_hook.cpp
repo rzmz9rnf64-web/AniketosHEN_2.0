@@ -2,6 +2,7 @@
 #include "apex_game_hook.hpp"
 
 #include "apex/games/game_settings.hpp"
+#include "apex_120hz.hpp"
 #include "apex/games/session_tracker.hpp"
 #include "util_platform.h"
 
@@ -25,12 +26,16 @@ apex::games::SessionTracker g_tracker;
 
 uint64_t now_unix() { return static_cast<uint64_t>(std::time(nullptr)); }
 
-void begin_session(const std::string &title_id, uint64_t now) {
+void begin_session(const std::string &title_id, int pid, uint64_t now) {
   (void)mkdir(kStateDir, 0777);
   apex::games::GameSettingsStore store;
   (void)apex::games::load_game_settings(kSettingsPath, &store);
   apex::games::record_launch(&store, title_id, now);
   (void)apex::games::save_game_settings(kSettingsPath, store);
+  // Per-game 120 Hz: the hook gates itself on the display capability query,
+  // so a 60 Hz TV is reported as display-unsupported and never switched.
+  if (apex::games::should_apply_120hz(store.find(title_id)))
+    apex_120hz_start(pid, title_id);
 }
 
 void credit_playtime(const std::string &title_id, uint64_t seconds,
@@ -60,7 +65,7 @@ void *game_loop(void *) {
       credited = 0;
     }
     if (ev.started) {
-      begin_session(ev.title_id, now);
+      begin_session(ev.title_id, ev.pid, now);
       credited = 0;
       std::lock_guard<std::mutex> lock(g_hook_mu);
       g_hook_status.session_count += 1;
