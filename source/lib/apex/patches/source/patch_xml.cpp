@@ -3,6 +3,8 @@
  * the HEN build and in the host test suite. */
 #include "apex/patches/patch_xml.hpp"
 
+#include "apex/patches/patch_lines.hpp"
+
 #include <cctype>
 #include <cstddef>
 
