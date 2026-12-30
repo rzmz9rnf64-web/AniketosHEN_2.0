@@ -40,11 +40,36 @@ constexpr const char *kResetPrefix = "id_apex_reset_";
 constexpr const char *kIconPatches =
     ANIKETOS_DIST_USER_DATA_ROOT "/assets/icon_xml_cheats.png";
 
+/* ShellUI has its own view of the file system: /data is /user/data there,
+ * so the shared /data/... paths must be aliased before opening them here. */
+std::string shellui_path(std::string_view path) {
+  constexpr std::string_view kData = "/data/";
+  constexpr std::string_view kUser = "/user/data/";
+  if (path.starts_with(kData))
+    return std::string(kUser) + std::string(path.substr(kData.size()));
+  return std::string(path);
+}
+
+const std::string &shellui_primary_dir() {
+  static const std::string value = shellui_path(kPrimaryDir);
+  return value;
+}
+
+const std::string &shellui_compat_dir() {
+  static const std::string value = shellui_path(kCompatDir);
+  return value;
+}
+
+const std::string &shellui_state_path() {
+  static const std::string value = shellui_path(kStatePath);
+  return value;
+}
+
 apex::patches::LoadedPatchStore load_store() {
   apex::patches::PatchStorePaths paths;
-  paths.primary_dir = kPrimaryDir;
-  paths.compat_dir = kCompatDir;
-  paths.state_path = kStatePath;
+  paths.primary_dir = shellui_primary_dir().c_str();
+  paths.compat_dir = shellui_compat_dir().c_str();
+  paths.state_path = shellui_state_path().c_str();
   return apex::patches::load_patch_store(paths);
 }
 
@@ -89,7 +114,7 @@ struct LastApply {
 
 LastApply read_last_apply() {
   LastApply last;
-  const std::string text = read_text_file(kLastApplyPath);
+  const std::string text = read_text_file(shellui_path(kLastApplyPath).c_str());
   if (text.empty())
     return last;
   last.present = true;
@@ -361,7 +386,7 @@ OnPressResult handle_toggle(OnPressContext &ctx) {
     notify("%s", toolbox_i18n::tr("apex_patches.unknown_key"));
     return OnPressResult::Consumed;
   }
-  if (!apex::patches::save_patch_state(kStatePath, registry)) {
+  if (!apex::patches::save_patch_state(shellui_state_path().c_str(), registry)) {
     notify("%s", toolbox_i18n::tr("apex_patches.save_failed"));
     return OnPressResult::Consumed;
   }
@@ -381,7 +406,7 @@ OnPressResult handle_reset(OnPressContext &ctx) {
     notify("%s", toolbox_i18n::tr("apex_patches.reset_none"));
     return OnPressResult::Consumed;
   }
-  if (!apex::patches::save_patch_state(kStatePath, registry)) {
+  if (!apex::patches::save_patch_state(shellui_state_path().c_str(), registry)) {
     notify("%s", toolbox_i18n::tr("apex_patches.save_failed"));
     return OnPressResult::Consumed;
   }
