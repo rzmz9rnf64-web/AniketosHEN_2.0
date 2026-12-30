@@ -63,7 +63,9 @@ static void test_value_formats() {
   CHECK(format_percent(13.4, true) == "13%");
   CHECK(format_percent(33.6, true) == "34%");
   CHECK(format_percent(100.0, true) == "100%");
-  CHECK(format_percent(101.0, true) == "--%");
+  CHECK(format_percent(-1.0, true) == "--%");
+  CHECK(format_percent(1000.0, true) == "1000%");
+  CHECK(format_percent(1001.0, true) == "--%");
   CHECK(format_memory_mb(5120, true) == "5120 MB");
   CHECK(format_memory_mb(0, true) == "0 MB");
   CHECK(format_memory_mb(-1, true) == "---- MB");
