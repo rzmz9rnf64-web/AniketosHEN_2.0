@@ -153,7 +153,7 @@ static void test_line_encoding() {
   CHECK(bytes.size() == 4 && bytes[0] == 0xde && bytes[3] == 0xef);
   line.value = "0xDEAD";
   CHECK(build_line_bytes(line, bytes, error));
-  CHECK(bytes.size() == 2 && bytes[0] == 0xad);
+  CHECK(bytes.size() == 2 && bytes[0] == 0xde && bytes[1] == 0xad);
   line.value = "DEA";
   CHECK(!build_line_bytes(line, bytes, error));
 
