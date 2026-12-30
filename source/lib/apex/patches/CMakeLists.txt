@@ -10,6 +10,7 @@ add_library(${PROJECT_NAME} STATIC
   source/patch_xml.cpp
   source/patch_lines.cpp
   source/patch_registry.cpp
+  source/patch_plan.cpp
 )
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "${PROJECT_NAME}")
 

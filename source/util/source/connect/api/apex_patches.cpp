@@ -3,6 +3,7 @@
  * Routes (all under the authenticated Connect API):
  *   GET  /api/v1/apex/patches                 list imported patch entries
  *   GET  /api/v1/apex/patches/game/{title_id} compatible patches for a game
+ *   GET  /api/v1/apex/patches/game/{title_id}/plan  launch plan (ops) for a game
  *   POST /api/v1/apex/patches/{key}           {"enabled":true|false}
  *   POST /api/v1/apex/patches/reset/{title_id} disable every patch for a game
  *
@@ -12,6 +13,7 @@
  * milestone is import / compatibility / toggle only (see ARCHITECTURE.md). */
 #include "api_common.hpp"
 #include "apex/patches/patch_lines.hpp"
+#include "apex/patches/patch_plan.hpp"
 #include "apex/patches/patch_registry.hpp"
 #include "apex/patches/patch_xml.hpp"
 #include "connect/api.hpp"
@@ -217,6 +219,88 @@ void get_game(Request &req, Response &res) {
   ok(res, data);
 }
 
+
+cJSON *pattern_json(const std::vector<int> &tokens) {
+  cJSON *array = cJSON_CreateArray();
+  for (int token : tokens) {
+    char text[8];
+    if (token < 0)
+      std::snprintf(text, sizeof(text), "??");
+    else
+      std::snprintf(text, sizeof(text), "%02X", token & 0xff);
+    cJSON_AddItemToArray(array, cJSON_CreateString(text));
+  }
+  return array;
+}
+
+std::string hex_string(const std::vector<uint8_t> &bytes) {
+  static const char *kHex = "0123456789ABCDEF";
+  std::string out;
+  out.reserve(bytes.size() * 2);
+  for (uint8_t value : bytes) {
+    out.push_back(kHex[value >> 4]);
+    out.push_back(kHex[value & 0x0f]);
+  }
+  return out;
+}
+
+void get_plan(Request &req, Response &res) {
+  std::string id;
+  if (!text_param(req, res, "title_id", &id))
+    return;
+  for (char &c : id)
+    c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  const Loaded loaded = load_all();
+  const std::string version = installed_version(id);
+  const apex::patches::GameInfo game{id, "", version};
+  const apex::patches::LaunchPlan plan =
+      apex::patches::build_launch_plan(loaded.registry, game);
+  cJSON *data = cJSON_CreateObject();
+  cJSON_AddStringToObject(data, "title_id", id.c_str());
+  cJSON_AddStringToObject(data, "installed_version", version.c_str());
+  cJSON_AddNumberToObject(data, "default_image_base",
+                          static_cast<double>(apex::patches::kDefaultImageBase));
+  cJSON *ops = cJSON_CreateArray();
+  for (const auto &op : plan.ops) {
+    cJSON *item = cJSON_CreateObject();
+    cJSON_AddStringToObject(item, "key", op.patch_key.c_str());
+    cJSON_AddNumberToObject(item, "line", static_cast<double>(op.line_index));
+    cJSON_AddStringToObject(item, "kind",
+                            apex::patches::plan_op_kind_name(op.kind));
+    cJSON_AddNumberToObject(item, "address", static_cast<double>(op.address));
+    cJSON_AddNumberToObject(item, "image_base",
+                            static_cast<double>(op.image_base));
+    cJSON_AddNumberToObject(item, "offset_from_base",
+                            static_cast<double>(op.address - op.image_base));
+    cJSON_AddStringToObject(item, "bytes", hex_string(op.bytes).c_str());
+    cJSON_AddItemToObject(item, "pattern", pattern_json(op.pattern));
+    cJSON_AddItemToObject(item, "jump_target", pattern_json(op.jump_target));
+    cJSON_AddNumberToObject(item, "offset", static_cast<double>(op.offset));
+    cJSON_AddNumberToObject(item, "jump_size",
+                            static_cast<double>(op.jump_size));
+    cJSON_AddItemToArray(ops, item);
+  }
+  cJSON_AddItemToObject(data, "ops", ops);
+  cJSON *issues = cJSON_CreateArray();
+  for (const auto &issue : plan.issues) {
+    cJSON *item = cJSON_CreateObject();
+    cJSON_AddStringToObject(item, "key", issue.patch_key.c_str());
+    cJSON_AddNumberToObject(item, "line", static_cast<double>(issue.line_index));
+    cJSON_AddStringToObject(item, "message", issue.message.c_str());
+    cJSON_AddItemToArray(issues, item);
+  }
+  cJSON_AddItemToObject(data, "issues", issues);
+  cJSON *applied = cJSON_CreateArray();
+  for (const std::string &key : plan.applied_keys)
+    cJSON_AddItemToArray(applied, cJSON_CreateString(key.c_str()));
+  cJSON_AddItemToObject(data, "applied", applied);
+  cJSON *skipped = cJSON_CreateArray();
+  for (const std::string &key : plan.skipped_keys)
+    cJSON_AddItemToArray(skipped, cJSON_CreateString(key.c_str()));
+  cJSON_AddItemToObject(data, "skipped", skipped);
+  ok(res, data);
+}
+
 void toggle_patch(Request &req, Response &res) {
   std::string key;
   if (!text_param(req, res, "key", &key))
@@ -272,6 +356,8 @@ void reset_title(Request &req, Response &res) {
 void register_apex_patches() {
   route(Method::Get, "/api/v1/apex/patches", Authed, list_patches);
   route(Method::Get, "/api/v1/apex/patches/game/{title_id}", Authed, get_game);
+  route(Method::Get, "/api/v1/apex/patches/game/{title_id}/plan", Authed,
+        get_plan);
   route(Method::Post, "/api/v1/apex/patches/reset/{title_id}", Authed | Mutating,
         reset_title);
   route(Method::Post, "/api/v1/apex/patches/{key}", Authed | Mutating,
