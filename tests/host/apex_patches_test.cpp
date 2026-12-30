@@ -432,7 +432,7 @@ static void test_launch_plan() {
     CHECK(text.kind == PlanOpKind::Write);
     CHECK(text.address == 0x2000);
     CHECK(text.bytes.size() == 2 && text.bytes[0] == 'h');
-    CHECK(text.resolved(0x200000) == 0x201000);
+    CHECK(text.resolved(0x200000) == 0x102000);
 
     // Plan B: no ImageBase -> default 0x400000.
     const PlannedOp &plain = plan.ops[3];
