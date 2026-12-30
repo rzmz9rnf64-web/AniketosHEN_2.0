@@ -1777,7 +1777,7 @@
     "notify.mount.system_ex": "/system_ex 마운트에 실패했습니다\n이 메시지가 보이면 본체를 다시 시작하세요",
     "notify.mount.system": "/system 마운트에 실패했습니다\n이 메시지가 보이면 본체를 다시 시작하세요",
     "notify.crash.resolved": "치명적인 오류에서 복구했습니다\n\n걱정하지 않으셔도 됩니다",
-    "notify.crash.main": "ApexHEN이 중단되었습니다……\n\n/data/AniketosHEN_2.0/ApexHEN_crash.log 파일을 Issue에 첨부해 주세요: %s",
+    "notify.crash.main": "ApexHEN이 중단되었습니다……\n\n/data/AniketosHEN_2.0/AniketosHEN_crash.log 파일을 Issue에 첨부해 주세요: %s",
     "notify.stack.shutdown": "ApexHEN 구성 요소를 종료했습니다(util + ShellUI + daemon. Kstuff는 계속 실행)",
     "notify.fan.open_failed": "팬 설정을 열 수 없습니다!",
     "notify.fan.set_failed": "팬 속도를 설정할 수 없습니다!",

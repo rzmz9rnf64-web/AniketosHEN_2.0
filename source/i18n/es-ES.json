@@ -1777,7 +1777,7 @@
     "notify.mount.system_ex": "fallo al montar /system_ex\nsi ve este mensaje, reinicie la consola",
     "notify.mount.system": "fallo al montar /system\nsi ve este mensaje, reinicie la consola",
     "notify.crash.resolved": "El error fatal se ha recuperado\n\nno hay de qué preocuparse",
-    "notify.crash.main": "ApexHEN se ha cerrado de forma inesperada…\n\nAdjunte /data/AniketosHEN_2.0/ApexHEN_crash.log a una incidencia: %s",
+    "notify.crash.main": "ApexHEN se ha cerrado de forma inesperada…\n\nAdjunte /data/AniketosHEN_2.0/AniketosHEN_crash.log a una incidencia: %s",
     "notify.stack.shutdown": "Pila ApexHEN detenida (util + ShellUI + daemon; Kstuff sigue activo)",
     "notify.fan.open_failed": "No se pudieron abrir los ajustes del ventilador.",
     "notify.fan.set_failed": "No se pudo ajustar la velocidad del ventilador.",

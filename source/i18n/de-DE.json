@@ -1777,7 +1777,7 @@
     "notify.mount.system_ex": "/system_ex konnte nicht eingehängt werden\nErscheint dieser Hinweis, Konsole neu starten",
     "notify.mount.system": "/system konnte nicht eingehängt werden\nErscheint dieser Hinweis, Konsole neu starten",
     "notify.crash.resolved": "Der schwerwiegende Fehler wurde behoben\n\nEs besteht kein Grund zur Sorge",
-    "notify.crash.main": "ApexHEN ist abgestürzt …\n\nBitte /data/AniketosHEN_2.0/ApexHEN_crash.log an ein Issue anhängen: %s",
+    "notify.crash.main": "ApexHEN ist abgestürzt …\n\nBitte /data/AniketosHEN_2.0/AniketosHEN_crash.log an ein Issue anhängen: %s",
     "notify.stack.shutdown": "ApexHEN-Stapel beendet (util + ShellUI + daemon; Kstuff bleibt aktiv)",
     "notify.fan.open_failed": "Lüftereinstellungen konnten nicht geöffnet werden!",
     "notify.fan.set_failed": "Lüfterdrehzahl konnte nicht gesetzt werden!",

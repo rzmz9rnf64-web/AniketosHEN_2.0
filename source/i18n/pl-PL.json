@@ -1777,7 +1777,7 @@
     "notify.mount.system_ex": "nie udało się zamontować /system_ex\njeśli to widzisz, uruchom konsolę ponownie",
     "notify.mount.system": "nie udało się zamontować /system\njeśli to widzisz, uruchom konsolę ponownie",
     "notify.crash.resolved": "Błąd krytyczny został naprawiony\n\nnie ma powodu do niepokoju",
-    "notify.crash.main": "ApexHEN uległ awarii…\n\nDołącz /data/AniketosHEN_2.0/ApexHEN_crash.log do zgłoszenia: %s",
+    "notify.crash.main": "ApexHEN uległ awarii…\n\nDołącz /data/AniketosHEN_2.0/AniketosHEN_crash.log do zgłoszenia: %s",
     "notify.stack.shutdown": "Stos ApexHEN zatrzymany (util + ShellUI + daemon; Kstuff działa dalej)",
     "notify.fan.open_failed": "Nie udało się otworzyć ustawień wentylatora.",
     "notify.fan.set_failed": "Nie udało się ustawić prędkości wentylatora.",

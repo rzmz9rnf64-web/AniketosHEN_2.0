@@ -1777,7 +1777,7 @@
     "notify.mount.system_ex": "فشل تركيب /system_ex\nإذا رأيت هذا فأعد التشغيل",
     "notify.mount.system": "فشل تركيب /system\nإذا رأيت هذا فأعد التشغيل",
     "notify.crash.resolved": "تم حل الخطأ الفادح بنجاح\n\nلا داعي للقلق",
-    "notify.crash.main": "تعطل ApexHEN...\n\nيرجى إرفاق /data/AniketosHEN_2.0/ApexHEN_crash.log ببلاغ مشكلة: %s",
+    "notify.crash.main": "تعطل ApexHEN...\n\nيرجى إرفاق /data/AniketosHEN_2.0/AniketosHEN_crash.log ببلاغ مشكلة: %s",
     "notify.stack.shutdown": "تم إيقاف مكدس ApexHEN (util + ShellUI + daemon؛ يبقى kstuff)",
     "notify.fan.open_failed": "تعذّر فتح إعدادات المروحة!",
     "notify.fan.set_failed": "تعذّر تعيين سرعة المروحة!",

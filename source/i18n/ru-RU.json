@@ -1777,7 +1777,7 @@
     "notify.mount.system_ex": "не удалось смонтировать /system_ex\nесли видите это — перезагрузите консоль",
     "notify.mount.system": "не удалось смонтировать /system\nесли видите это — перезагрузите консоль",
     "notify.crash.resolved": "Фатальная ошибка устранена\n\nбеспокоиться не о чем",
-    "notify.crash.main": "ApexHEN аварийно завершился…\n\nПриложите /data/AniketosHEN_2.0/ApexHEN_crash.log к обращению: %s",
+    "notify.crash.main": "ApexHEN аварийно завершился…\n\nПриложите /data/AniketosHEN_2.0/AniketosHEN_crash.log к обращению: %s",
     "notify.stack.shutdown": "Стек ApexHEN остановлен (util + ShellUI + daemon; Kstuff продолжает работать)",
     "notify.fan.open_failed": "Не удалось открыть настройки вентилятора.",
     "notify.fan.set_failed": "Не удалось задать скорость вентилятора.",

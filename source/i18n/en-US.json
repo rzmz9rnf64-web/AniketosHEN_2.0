@@ -1777,7 +1777,7 @@
     "notify.mount.system_ex": "failed to mount /system_ex\nif you see this reboot",
     "notify.mount.system": "failed to mount /system\nif you see this reboot",
     "notify.crash.resolved": "The Fatal error has been successfully resolved\n\nyou have nothing to worry about",
-    "notify.crash.main": "ApexHEN has crashed ...\n\nPlease attach /data/AniketosHEN_2.0/ApexHEN_crash.log to an issue: %s",
+    "notify.crash.main": "ApexHEN has crashed ...\n\nPlease attach /data/AniketosHEN_2.0/AniketosHEN_crash.log to an issue: %s",
     "notify.stack.shutdown": "ApexHEN stack shutdown (util + ShellUI + daemon; kstuff remains)",
     "notify.fan.open_failed": "Unable to Open Fan Settings!",
     "notify.fan.set_failed": "Unable to Set Fan Speed!",
