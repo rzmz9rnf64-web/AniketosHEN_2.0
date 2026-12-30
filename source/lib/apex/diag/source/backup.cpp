@@ -269,6 +269,10 @@ bool create_backup(const std::string &backup_root, const std::string &name,
 bool restore_backup(const std::string &backup_root, const std::string &name,
                     const std::vector<BackupItemSpec> &items,
                     int *restored_count, int *skipped_count) {
+  if (restored_count != nullptr)
+    *restored_count = 0;
+  if (skipped_count != nullptr)
+    *skipped_count = 0;
   if (!valid_backup_name(name))
     return false;
   const std::string dir = backup_dir(backup_root, name);

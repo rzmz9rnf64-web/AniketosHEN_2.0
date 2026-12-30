@@ -219,7 +219,11 @@ static void test_tail_text() {
 
 static void test_sanitize_text() {
   CHECK(sanitize_text("hello\nworld\t[ok]\n") == "hello\nworld\t[ok]\n");
-  CHECK(sanitize_text(std::string("a\x01b\x7f", 4)) == "a?b?");
+  std::string control = "a";
+  control.push_back('\x01');
+  control += "b";
+  control.push_back('\x7f');
+  CHECK(sanitize_text(control) == "a?b?");
   const std::string crlf = "line\r\n";
   CHECK(sanitize_text(crlf) == crlf);
 }
@@ -340,7 +344,7 @@ static void test_backup() {
   int skipped = 0;
   CHECK(restore_backup(root, "20261230-110000", items, &restored, &skipped));
   CHECK(restored == 2);
-  CHECK(skipped == 0);
+  CHECK(skipped == 1); // missing_file is absent in the manifest
   CHECK(read_file(src_dir + "/hen.ini") == "[config]\nversion=2\n");
   CHECK(restore_backup(root, "20261230-110000", items, &restored, &skipped));
 
