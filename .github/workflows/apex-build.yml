@@ -24,6 +24,13 @@ jobs:
             source/lib/apex/patches/source/patch_store.cpp \
             -o apex_patches_test
           ./apex_patches_test
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 \
+            -I source/lib/apex/games/include \
+            tests/host/apex_games_test.cpp \
+            source/lib/apex/games/source/game_settings.cpp \
+            source/lib/apex/games/source/session_tracker.cpp \
+            -o apex_games_test
+          ./apex_games_test
 
   build:
     needs: host-tests

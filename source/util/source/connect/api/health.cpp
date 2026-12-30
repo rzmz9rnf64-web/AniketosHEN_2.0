@@ -58,5 +58,6 @@ void web::register_api_routes() {
   register_files();
   register_memdbg();
   register_apex_patches();
+  register_apex_games();
   start_live_events();
 }

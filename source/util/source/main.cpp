@@ -16,6 +16,7 @@ along with this program; see the file COPYING. If not, see
 
 #include <aniketos/distribution.h>
 #include "apex_patch_hook.hpp"
+#include "apex_game_hook.hpp"
 #include "bt_audio/service.hpp"
 #include "cheats/cheat_service.hpp"
 #include "connect/presence.hpp"
@@ -123,6 +124,7 @@ int main() {
   aniketos::cheats::CheatService::instance().ensureDir();
 
   start_apex_patch_hook();
+  start_apex_game_hook();
 
   for (;;)
     pause();

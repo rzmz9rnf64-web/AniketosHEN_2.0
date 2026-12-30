@@ -28,5 +28,6 @@ void register_saves();
 void register_files();
 void register_memdbg();
 void register_apex_patches();
+void register_apex_games();
 
 }
