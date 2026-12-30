@@ -7,6 +7,7 @@
  * the same store from a browser. */
 #include "aniketos_shell/toolbox/apex_patches_page.hpp"
 
+#include "apex/patches/patch_lines.hpp"
 #include "apex/patches/patch_registry.hpp"
 #include "apex/patches/patch_store.hpp"
 #include "hooked_funcs.hpp"
