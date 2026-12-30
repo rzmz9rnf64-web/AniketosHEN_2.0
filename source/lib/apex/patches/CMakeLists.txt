@@ -17,5 +17,5 @@ set(CMAKE_CXX_FLAGS "${ANIKETOS_PS5_TARGET_FLAGS_MARCH} ")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC -fstack-protector-all -O2 -Wall -Wextra -Werror -pedantic-errors -fno-exceptions")
 
 target_include_directories(${PROJECT_NAME}
-  PUBLIC "${D_CWD}/patches/include"
+  PUBLIC "${D_CWD}/include"
 )
