@@ -27,6 +27,12 @@ static void rebuild_overlay_bar() {
   if (g_settings.overlay_fan) {
     CreateGameWidget(CREATE_FAN_OVERLAY);
   }
+  if (g_settings.overlay_refresh) {
+    CreateGameWidget(CREATE_REFRESH_OVERLAY);
+  }
+  if (g_settings.overlay_session) {
+    CreateGameWidget(CREATE_SESSION_OVERLAY);
+  }
 }
 
 static OnPressResult toggle_overlay_flag(OnPressContext &ctx, bool &flag) {
@@ -80,6 +86,14 @@ static OnPressResult id_overlay_ip(OnPressContext &ctx) {
 
 static OnPressResult id_overlay_fan(OnPressContext &ctx) {
   return toggle_overlay_flag(ctx, g_settings.overlay_fan);
+}
+
+static OnPressResult id_overlay_refresh(OnPressContext &ctx) {
+  return toggle_overlay_flag(ctx, g_settings.overlay_refresh);
+}
+
+static OnPressResult id_overlay_session(OnPressContext &ctx) {
+  return toggle_overlay_flag(ctx, g_settings.overlay_session);
 }
 
 static OnPressResult id_all_cpu_usage(OnPressContext &ctx) {
@@ -175,6 +189,14 @@ static OnPressResult id_overlay_fan_order(OnPressContext &ctx) {
   return overlay_set_order(ctx, aniketos::kOverlayMetricFan);
 }
 
+static OnPressResult id_overlay_refresh_order(OnPressContext &ctx) {
+  return overlay_set_order(ctx, aniketos::kOverlayMetricRefresh);
+}
+
+static OnPressResult id_overlay_session_order(OnPressContext &ctx) {
+  return overlay_set_order(ctx, aniketos::kOverlayMetricSession);
+}
+
 static const OnPressExactEntry kExact[] = {
     {"id_overlay_enabled", id_overlay_enabled},
     {"id_overlay_background", id_overlay_background},
@@ -184,6 +206,8 @@ static const OnPressExactEntry kExact[] = {
     {"id_overlay_ram", id_overlay_ram},
     {"id_overlay_ip", id_overlay_ip},
     {"id_overlay_fan", id_overlay_fan},
+    {"id_overlay_refresh", id_overlay_refresh},
+    {"id_overlay_session", id_overlay_session},
     {"id_all_cpu_usage", id_all_cpu_usage},
     {"id_overlay_change_pos", id_overlay_change_pos},
     {"id_overlay_align", id_overlay_align},
@@ -194,6 +218,8 @@ static const OnPressExactEntry kExact[] = {
     {"id_overlay_ram_order", id_overlay_ram_order},
     {"id_overlay_ip_order", id_overlay_ip_order},
     {"id_overlay_fan_order", id_overlay_fan_order},
+    {"id_overlay_refresh_order", id_overlay_refresh_order},
+    {"id_overlay_session_order", id_overlay_session_order},
 };
 
 const OnPressExactEntry *onpress_overlay_exact(size_t *count) {

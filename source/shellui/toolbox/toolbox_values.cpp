@@ -44,6 +44,10 @@ const ExactValueEntry kExactValues[] = {
      []() -> std::string { return bool_str(g_settings.overlay_ip); }},
     {"id_overlay_fan",
      []() -> std::string { return bool_str(g_settings.overlay_fan); }},
+    {"id_overlay_refresh",
+     []() -> std::string { return bool_str(g_settings.overlay_refresh); }},
+    {"id_overlay_session",
+     []() -> std::string { return bool_str(g_settings.overlay_session); }},
     {"id_all_cpu_usage",
      []() -> std::string { return bool_str(g_settings.all_cpu_usage); }},
     {"id_overlay_cpu",
@@ -155,6 +159,14 @@ const ExactValueEntry kExactValues[] = {
     {"id_overlay_fan_order", []() -> std::string {
        return int_str(aniketos::overlay_metric_position(
            g_settings.overlay_order, aniketos::kOverlayMetricFan));
+     }},
+    {"id_overlay_refresh_order", []() -> std::string {
+       return int_str(aniketos::overlay_metric_position(
+           g_settings.overlay_order, aniketos::kOverlayMetricRefresh));
+     }},
+    {"id_overlay_session_order", []() -> std::string {
+       return int_str(aniketos::overlay_metric_position(
+           g_settings.overlay_order, aniketos::kOverlayMetricSession));
      }},
     {"id_toolbox_shortcut",
      []() -> std::string { return int_str(g_settings.toolbox_shortcut_opt); }},

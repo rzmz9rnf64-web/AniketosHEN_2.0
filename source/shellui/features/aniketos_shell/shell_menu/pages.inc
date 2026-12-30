@@ -1171,6 +1171,12 @@ void overlay_pages(Page page, std::vector<Option> &options) {
       options.push_back(toggle(tr("vsh.game_overlay.ip"),
                                OptionId::PerformanceOverlayIp,
                                g_settings.overlay_ip));
+      options.push_back(toggle(tr("vsh.game_overlay.refresh"),
+                               OptionId::PerformanceOverlayRefresh,
+                               g_settings.overlay_refresh));
+      options.push_back(toggle(tr("vsh.game_overlay.session"),
+                               OptionId::PerformanceOverlaySession,
+                               g_settings.overlay_session));
     }
     options.push_back(value(tr("vsh.m.game_note"), ""));
     break;

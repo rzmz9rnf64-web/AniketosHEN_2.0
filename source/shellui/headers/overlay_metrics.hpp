@@ -29,6 +29,12 @@ inline constexpr MetricUi kMetricUi[] = {
      "id_overlay_ip", "id_overlay_ip_order"},
     {aniketos::kOverlayMetricFan, "fan", "overlay.fan", "overlay.fan.desc",
      "id_overlay_fan", "id_overlay_fan_order"},
+    {aniketos::kOverlayMetricRefresh, "refresh", "overlay.refresh",
+     "overlay.refresh.desc", "id_overlay_refresh",
+     "id_overlay_refresh_order"},
+    {aniketos::kOverlayMetricSession, "session", "overlay.session",
+     "overlay.session.desc", "id_overlay_session",
+     "id_overlay_session_order"},
 };
 
 inline constexpr std::size_t kMetricUiCount =
@@ -64,6 +70,10 @@ inline bool metric_toggle_on(const aniketos::Settings &s, int metric) {
     return s.overlay_ip;
   case aniketos::kOverlayMetricFan:
     return s.overlay_fan;
+  case aniketos::kOverlayMetricRefresh:
+    return s.overlay_refresh;
+  case aniketos::kOverlayMetricSession:
+    return s.overlay_session;
   default:
     return false;
   }

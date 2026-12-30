@@ -126,6 +126,8 @@ enum class OptionId {
   PerformanceOverlayIp,
   PerformanceOverlayFps,
   PerformanceOverlayFan,
+  PerformanceOverlayRefresh,
+  PerformanceOverlaySession,
   RevealSerialNumber,
   BuzzerVolume,
   BuzzerShort,

@@ -16,6 +16,8 @@ void apply_overlay_layout() {
   metrics.show_ram = g_settings.overlay_ram;
   metrics.show_ip = g_settings.overlay_ip;
   metrics.show_fan = g_settings.overlay_fan;
+  metrics.show_refresh = g_settings.overlay_refresh;
+  metrics.show_session = g_settings.overlay_session;
   metrics.per_core_cpu = g_settings.all_cpu_usage;
   metrics.font_size_pt =
       aniketos::overlay_font_pt(g_settings.overlay_font_size);

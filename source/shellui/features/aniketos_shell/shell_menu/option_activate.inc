@@ -101,6 +101,8 @@ void reset_vsh_settings() {
   g_settings.overlay_ip = defaults.overlay_ip;
   g_settings.overlay_fps = defaults.overlay_fps;
   g_settings.overlay_fan = defaults.overlay_fan;
+  g_settings.overlay_refresh = defaults.overlay_refresh;
+  g_settings.overlay_session = defaults.overlay_session;
   g_settings.overlay_pos = defaults.overlay_pos;
   g_settings.enable_fan_speed = defaults.enable_fan_speed;
   g_settings.fan_threshold = defaults.fan_threshold;

@@ -39,6 +39,12 @@ jobs:
             source/lib/apex/diag/source/logs.cpp \
             -o apex_diag_test
           ./apex_diag_test
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 \
+            -I source/lib/apex/overlay/include \
+            tests/host/apex_overlay_test.cpp \
+            source/lib/apex/overlay/source/overlay_format.cpp \
+            -o apex_overlay_test
+          ./apex_overlay_test
 
   build:
     needs: host-tests

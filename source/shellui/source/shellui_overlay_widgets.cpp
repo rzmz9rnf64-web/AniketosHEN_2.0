@@ -50,6 +50,7 @@ constexpr int kFontWeightBlack = 900;
 constexpr float kFirstValueX = 46.0f;
 constexpr float kSecondValueX = 102.0f;
 constexpr float kIpValueX = 34.0f;
+constexpr float kSessionValueX = 64.0f;
 
 constexpr float kCpuR = 102.0f / 255.0f, kCpuG = 1.0f,
                 kCpuB = 102.0f / 255.0f;
@@ -58,6 +59,10 @@ constexpr float kRamR = 1.0f, kRamG = 179.0f / 255.0f, kRamB = 77.0f / 255.0f;
 constexpr float kNetR = 128.0f / 255.0f, kNetG = 179.0f / 255.0f, kNetB = 1.0f;
 constexpr float kFanR = 51.0f / 255.0f, kFanG = 224.0f / 255.0f, kFanB = 1.0f;
 constexpr float kFpsR = 1.0f, kFpsG = 230.0f / 255.0f, kFpsB = 0.0f;
+constexpr float kRefreshR = 1.0f, kRefreshG = 165.0f / 255.0f,
+                kRefreshB = 38.0f / 255.0f;
+constexpr float kSessionR = 184.0f / 255.0f, kSessionG = 220.0f / 255.0f,
+                kSessionB = 1.0f;
 constexpr float kValueR = 1.0f, kValueG = 1.0f, kValueB = 1.0f;
 constexpr float kSeparatorR = 0.75f, kSeparatorG = 0.75f, kSeparatorB = 0.75f;
 constexpr float kBgR = 0.0f, kBgG = 0.0f, kBgB = 0.0f,
@@ -136,6 +141,26 @@ void append_fan(std::vector<WidgetConfig> &out) {
   append_separator(out, "id_fan_sep", x + kFirstValueX + 56.0f, y);
 }
 
+void append_refresh(std::vector<WidgetConfig> &out) {
+  const float x = g_overlay_layout.overlay_refresh_x;
+  const float y = g_overlay_layout.overlay_refresh_y;
+  push_label(out, "id_refresh_label", x, y, "HZ", kRefreshR, kRefreshG,
+             kRefreshB);
+  push_label(out, "id_refresh_value", x + kFirstValueX, y, "--Hz", kValueR,
+             kValueG, kValueB);
+  append_separator(out, "id_refresh_sep", x + kFirstValueX + 68.0f, y);
+}
+
+void append_session(std::vector<WidgetConfig> &out) {
+  const float x = g_overlay_layout.overlay_session_x;
+  const float y = g_overlay_layout.overlay_session_y;
+  push_label(out, "id_session_label", x, y, "TIME", kSessionR, kSessionG,
+             kSessionB);
+  push_label(out, "id_session_value", x + kSessionValueX, y, "--:--:--",
+             kValueR, kValueG, kValueB);
+  append_separator(out, "id_session_sep", x + kSessionValueX + 104.0f, y);
+}
+
 const std::vector<const char *> kAllOverlayNames = {
     kBgPanelName,
     "id_fps_label",      "id_fps_value",       "id_fps_sep",
@@ -145,6 +170,8 @@ const std::vector<const char *> kAllOverlayNames = {
     "id_ram_label",      "id_ram_value",       "id_ram_sep",
     "id_ip_label",       "id_ip_value",        "id_ip_sep",
     "id_fan_label",      "id_fan_value",       "id_fan_sep",
+    "id_refresh_label",  "id_refresh_value",   "id_refresh_sep",
+    "id_session_label",  "id_session_value",   "id_session_sep",
 };
 
 MonoObject *find_root_widget() {
@@ -221,7 +248,8 @@ bool ensure_bg_panel(MonoObject *root) {
       (g_settings.overlay_cpu || g_settings.all_cpu_usage ||
        g_settings.overlay_gpu || g_settings.overlay_ram ||
        g_settings.overlay_ip || g_settings.overlay_fps ||
-       g_settings.overlay_fan);
+       g_settings.overlay_fan || g_settings.overlay_refresh ||
+       g_settings.overlay_session);
   if (!has_enabled_metric)
     return false;
 
@@ -294,6 +322,14 @@ void RemoveGameWidget(RemoveWidget widget) {
   case REMOVE_FPS_OVERLAY:
     remove_widgets({"id_fps_label", "id_fps_value", "id_fps_sep"});
     break;
+  case REMOVE_REFRESH_OVERLAY:
+    remove_widgets(
+        {"id_refresh_label", "id_refresh_value", "id_refresh_sep"});
+    break;
+  case REMOVE_SESSION_OVERLAY:
+    remove_widgets(
+        {"id_session_label", "id_session_value", "id_session_sep"});
+    break;
   case REMOVE_ALL_OVERLAYS:
     remove_widgets(kAllOverlayNames);
     break;
@@ -346,6 +382,12 @@ bool CreateGameWidget(CreateWidget widget) {
   case CREATE_FPS_OVERLAY:
     append_fps(configs);
     break;
+  case CREATE_REFRESH_OVERLAY:
+    append_refresh(configs);
+    break;
+  case CREATE_SESSION_OVERLAY:
+    append_session(configs);
+    break;
   case CREATE_ALL_OVERLAYS:
     append_fps(configs);
     append_cpu(configs);
@@ -353,6 +395,8 @@ bool CreateGameWidget(CreateWidget widget) {
     append_ram(configs);
     append_ip(configs);
     append_fan(configs);
+    append_refresh(configs);
+    append_session(configs);
     break;
   }
 

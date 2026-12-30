@@ -62,7 +62,7 @@ set(CMAKE_CXX_FLAGS_RELEASE "-Os -DNDEBUG")
 target_sources(${PROJECT_NAME} PRIVATE ${SrcFiles} ${AniketosSrc} "${EMBEDDED_ASSETS_ASSEMBLY}" "${PARTICLE_TEXTURES_ASSEMBLY}" "${D_CWD}/../util/source/update/update_manifest.cpp" "${PROJECT_ROOT}/lib/aniketos/sprx/source/plugin_folder.cpp" "${ANIKETOSHEN_THIRD_PARTY_DIR}/cheat_support/sha256.c" "${ANIKETOSHEN_THIRD_PARTY_DIR}/qrcodegen/qrcodegen.c")
 set_source_files_properties("${ANIKETOSHEN_THIRD_PARTY_DIR}/cheat_support/sha256.c" "${ANIKETOSHEN_THIRD_PARTY_DIR}/qrcodegen/qrcodegen.c"
 	PROPERTIES COMPILE_FLAGS "-Wno-error -Wno-unused-function -Wno-sign-compare")
-add_dependencies(${PROJECT_NAME} shellui_i18n_catalog aniketos_version aniketos_ipc aniketos_settings aniketos_payload_catalog aniketos_detour aniketos_proc aniketos_platform aniketos_ready aniketos_plugin_ui aniketos_plugin_bridge aniketos_kbm_profile apex_patches apex_games apex_diag)
+add_dependencies(${PROJECT_NAME} shellui_i18n_catalog aniketos_version aniketos_ipc aniketos_settings aniketos_payload_catalog aniketos_detour aniketos_proc aniketos_platform aniketos_ready aniketos_plugin_ui aniketos_plugin_bridge aniketos_kbm_profile apex_patches apex_games apex_diag apex_overlay)
 aniketos_target_debug_define(${PROJECT_NAME})
 target_include_directories(${PROJECT_NAME} PRIVATE
 	"${PROJECT_ROOT}/lib/aniketos/kbm/include"
@@ -89,10 +89,11 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 	"${PROJECT_ROOT}/lib/apex/patches/include"
 	"${PROJECT_ROOT}/lib/apex/games/include"
 	"${PROJECT_ROOT}/lib/apex/diag/include"
+	"${PROJECT_ROOT}/lib/apex/overlay/include"
 	"${PROJECT_ROOT}/include"
 )
 target_link_directories	(${PROJECT_NAME} PUBLIC "${ANIKETOSHEN_PS5_STUB_DIR}")
-target_link_libraries	(${PROJECT_NAME} PUBLIC apex_patches apex_games apex_diag aniketos_kbm_profile aniketos_payload aniketos_payload_catalog aniketos_detour aniketos_proc aniketos_platform aniketos_ipc aniketos_settings aniketos_ready aniketos_plugin_ui aniketos_plugin_bridge SceRegMgr SceSystemService SceSysCore SceUserService SceNet SceNetCtl ScePad)
+target_link_libraries	(${PROJECT_NAME} PUBLIC apex_overlay apex_patches apex_games apex_diag aniketos_kbm_profile aniketos_payload aniketos_payload_catalog aniketos_detour aniketos_proc aniketos_platform aniketos_ipc aniketos_settings aniketos_ready aniketos_plugin_ui aniketos_plugin_bridge SceRegMgr SceSystemService SceSysCore SceUserService SceNet SceNetCtl ScePad)
 
 # Add post-build command
 aniketos_strip_debug(${PROJECT_NAME})

@@ -24,6 +24,8 @@ bool &toggle_target(OptionId id) {
   case OptionId::PerformanceOverlayIp: return g_settings.overlay_ip;
   case OptionId::PerformanceOverlayFps: return g_settings.overlay_fps;
   case OptionId::PerformanceOverlayFan: return g_settings.overlay_fan;
+  case OptionId::PerformanceOverlayRefresh: return g_settings.overlay_refresh;
+  case OptionId::PerformanceOverlaySession: return g_settings.overlay_session;
   case OptionId::ShellBackgroundEnabled:
     return g_settings.shell_background_enabled;
   case OptionId::ShellBackgroundForceHome:

@@ -70,13 +70,15 @@ inline constexpr int kOverlayAlignLeft = 0;
 inline constexpr int kOverlayAlignCenter = 1;
 inline constexpr int kOverlayAlignRight = 2;
 
-inline constexpr int kOverlayMetricCount = 6;
+inline constexpr int kOverlayMetricCount = 8;
 inline constexpr int kOverlayMetricFps = 0;
 inline constexpr int kOverlayMetricCpu = 1;
 inline constexpr int kOverlayMetricGpu = 2;
 inline constexpr int kOverlayMetricMemory = 3;
 inline constexpr int kOverlayMetricIp = 4;
 inline constexpr int kOverlayMetricFan = 5;
+inline constexpr int kOverlayMetricRefresh = 6;
+inline constexpr int kOverlayMetricSession = 7;
 
 inline constexpr int kOverlayFontSmall = 0;
 inline constexpr int kOverlayFontMedium = 1;
@@ -87,8 +89,9 @@ inline constexpr int kOverlayFontPtMedium = 18;
 inline constexpr int kOverlayFontPtLarge = 24;
 
 inline constexpr std::array<int, kOverlayMetricCount> kOverlayOrderDefault = {
-    kOverlayMetricFps, kOverlayMetricCpu, kOverlayMetricGpu,
-    kOverlayMetricMemory, kOverlayMetricIp, kOverlayMetricFan};
+    kOverlayMetricFps,     kOverlayMetricCpu,    kOverlayMetricGpu,
+    kOverlayMetricMemory,  kOverlayMetricIp,     kOverlayMetricFan,
+    kOverlayMetricRefresh, kOverlayMetricSession};
 
 inline int overlay_font_pt(int font_size) {
   if (font_size == kOverlayFontSmall) {
@@ -122,6 +125,10 @@ inline const char *overlay_metric_name(int metric) {
     return "ip";
   case kOverlayMetricFan:
     return "fan";
+  case kOverlayMetricRefresh:
+    return "refresh";
+  case kOverlayMetricSession:
+    return "session";
   case kOverlayMetricFps:
   default:
     return "fps";
@@ -248,6 +255,8 @@ struct Settings {
   bool overlay_fps = true;
   bool overlay_ip = false;
   bool overlay_fan = false;
+  bool overlay_refresh = false;
+  bool overlay_session = false;
   bool all_cpu_usage = false;
   int overlay_pos = 0;
   int overlay_align = kOverlayAlignCenter;

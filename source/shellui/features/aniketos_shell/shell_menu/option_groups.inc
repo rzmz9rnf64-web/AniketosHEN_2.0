@@ -125,6 +125,8 @@ bool is_overlay_option(OptionId id) {
   case OptionId::PerformanceOverlayIp:
   case OptionId::PerformanceOverlayFps:
   case OptionId::PerformanceOverlayFan:
+  case OptionId::PerformanceOverlayRefresh:
+  case OptionId::PerformanceOverlaySession:
   case OptionId::PerformanceOverlayPosition:
     return true;
   default:

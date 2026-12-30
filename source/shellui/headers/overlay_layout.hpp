@@ -18,13 +18,17 @@ inline constexpr float kRamWidth = 170.0f;
 inline constexpr float kIpWidth = 200.0f;
 inline constexpr float kFanWidth = 130.0f;
 inline constexpr float kFpsWidth = 130.0f;
-inline constexpr int kMetricCount = 6;
+inline constexpr float kRefreshWidth = 150.0f;
+inline constexpr float kSessionWidth = 200.0f;
+inline constexpr int kMetricCount = 8;
 inline constexpr int kMetricFps = 0;
 inline constexpr int kMetricCpu = 1;
 inline constexpr int kMetricGpu = 2;
 inline constexpr int kMetricMemory = 3;
 inline constexpr int kMetricIp = 4;
 inline constexpr int kMetricFan = 5;
+inline constexpr int kMetricRefresh = 6;
+inline constexpr int kMetricSession = 7;
 
 enum class BarEdge { Top, Bottom };
 enum class BarAlign { Left, Center, Right };
@@ -77,6 +81,10 @@ struct Layout {
   float overlay_fan_y = 12.0f;
   float overlay_fps_x = 40.0f;
   float overlay_fps_y = 12.0f;
+  float overlay_refresh_x = 1100.0f;
+  float overlay_refresh_y = 12.0f;
+  float overlay_session_x = 1280.0f;
+  float overlay_session_y = 12.0f;
 };
 
 struct Metrics {
@@ -87,10 +95,13 @@ struct Metrics {
   bool show_ram = true;
   bool show_ip = false;
   bool show_fan = false;
+  bool show_refresh = false;
+  bool show_session = false;
   bool per_core_cpu = false;
   int font_size_pt = static_cast<int>(kFontH);
-  std::array<int, kMetricCount> order{kMetricFps, kMetricCpu, kMetricGpu,
-                                      kMetricMemory, kMetricIp, kMetricFan};
+  std::array<int, kMetricCount> order{kMetricFps,     kMetricCpu,    kMetricGpu,
+                                      kMetricMemory,  kMetricIp,     kMetricFan,
+                                      kMetricRefresh, kMetricSession};
 };
 
 inline void normalize_metric_order(std::array<int, kMetricCount> &order) {
@@ -131,6 +142,8 @@ inline Layout compute_overlay_layout(float screen_w, float screen_h,
   out.overlay_ip_x = kOffscreen;
   out.overlay_fan_x = kOffscreen;
   out.overlay_fps_x = kOffscreen;
+  out.overlay_refresh_x = kOffscreen;
+  out.overlay_session_x = kOffscreen;
 
   if (!valid_screen_dimension(screen_w) || !valid_screen_dimension(screen_h)) {
     return out;
@@ -149,6 +162,8 @@ inline Layout compute_overlay_layout(float screen_w, float screen_h,
   const bool show_ip = metrics.enabled && metrics.show_ip;
   const bool show_fan = metrics.enabled && metrics.show_fan;
   const bool show_fps = metrics.enabled && metrics.show_fps;
+  const bool show_refresh = metrics.enabled && metrics.show_refresh;
+  const bool show_session = metrics.enabled && metrics.show_session;
   const float cpu_w =
       (metrics.per_core_cpu ? kCpuAllWidth : kCpuAvgWidth) * scale;
 
@@ -165,6 +180,10 @@ inline Layout compute_overlay_layout(float screen_w, float screen_h,
       {show_ram, kRamWidth * scale, &out.overlay_ram_x, &out.overlay_ram_y},
       {show_ip, kIpWidth * scale, &out.overlay_ip_x, &out.overlay_ip_y},
       {show_fan, kFanWidth * scale, &out.overlay_fan_x, &out.overlay_fan_y},
+      {show_refresh, kRefreshWidth * scale, &out.overlay_refresh_x,
+       &out.overlay_refresh_y},
+      {show_session, kSessionWidth * scale, &out.overlay_session_x,
+       &out.overlay_session_y},
   };
 
   std::array<int, kMetricCount> order = metrics.order;

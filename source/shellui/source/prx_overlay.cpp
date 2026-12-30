@@ -15,6 +15,7 @@
 #include <aniketos/fps_sample.h>
 #include <aniketos/net.h>
 #include <aniketos/settings.hpp>
+#include <apex/overlay/overlay_format.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -78,6 +79,8 @@ float s_cpu_usage[kCpuCores] = {};
 int s_ram_used = 0;
 int s_vram_used = 0;
 int s_vram_total = 0;
+apex::overlay::RefreshMeter s_refresh_meter;
+double s_session_start_seconds = 0.0;
 
 bool read_page_table_stats(int vm, int type, int *used, int *total) {
   int total_mb = 0;
@@ -95,6 +98,21 @@ bool read_page_table_stats(int vm, int type, int *used, int *total) {
 double clock_seconds(const KernelTimespec &time) {
   return static_cast<double>(time.tv_sec) +
          static_cast<double>(time.tv_nsec) / 1000000000.0;
+}
+
+double monotonic_seconds() {
+  KernelTimespec now{};
+  if (sceKernelClockGettime(kClockIdMonotonic, &now) != 0)
+    return 0.0;
+  return clock_seconds(now);
+}
+
+void sample_session_and_refresh(double now_seconds) {
+  if (!(now_seconds > 0.0))
+    return;
+  if (s_session_start_seconds <= 0.0)
+    s_session_start_seconds = now_seconds;
+  (void)s_refresh_meter.add_frame(now_seconds);
 }
 
 double cpu_field_seconds(const KernelTimespec &time) {
@@ -229,7 +247,8 @@ int s_calls_since_full_layout = 0;
 void layout_bar_labels(const char *fps_str, const char *cpu_temp,
                        const char *cpu_usage, const char *gpu_temp,
                        const char *gpu_usage, const char *ram_str,
-                       const char *ip_str, const char *fan_str) {
+                       const char *ip_str, const char *fan_str,
+                       const char *refresh_str, const char *session_str) {
   const float font_pt =
       static_cast<float>(aniketos::overlay_font_pt(g_settings.overlay_font_size));
   const float scale = font_pt / aniketos::overlay::kRefFontSize;
@@ -314,6 +333,24 @@ void layout_bar_labels(const char *fps_str, const char *cpu_temp,
       nullptr,
       nullptr,
       "id_fan_sep"};
+  specs[aniketos::kOverlayMetricRefresh] = {
+      g_settings.overlay_refresh && refresh_str,
+      "id_refresh_label",
+      "HZ",
+      "id_refresh_value",
+      refresh_str,
+      nullptr,
+      nullptr,
+      "id_refresh_sep"};
+  specs[aniketos::kOverlayMetricSession] = {
+      g_settings.overlay_session && session_str,
+      "id_session_label",
+      "TIME",
+      "id_session_value",
+      session_str,
+      nullptr,
+      nullptr,
+      "id_session_sep"};
 
   auto order = g_settings.overlay_order;
   aniketos::overlay_normalize_order(order);
@@ -407,7 +444,9 @@ void layout_bar_labels(const char *fps_str, const char *cpu_temp,
       "id_gpu_usage_value",  "id_gpu_sep",          "id_ram_label",
       "id_ram_value",        "id_ram_sep",          "id_ip_label",
       "id_ip_value",         "id_ip_sep",           "id_fan_label",
-      "id_fan_value",        "id_fan_sep",
+      "id_fan_value",        "id_fan_sep",          "id_refresh_label",
+      "id_refresh_value",    "id_refresh_sep",      "id_session_label",
+      "id_session_value",    "id_session_sep",
   };
   for (const char *id : kAllWidgetIds)
     set_label_layout(id, kHiddenX, 0.0f);
@@ -480,15 +519,33 @@ bool init_overlay_once(uint32_t idle_tid[kCpuCores]) {
     return false;
   }
 
+  const std::string fps_placeholder = apex::overlay::format_fps(0.0f, false);
+  const std::string temp_placeholder =
+      apex::overlay::format_temperature(0, false);
+  const std::string percent_placeholder =
+      apex::overlay::format_percent(0.0, false);
+  const std::string ram_placeholder =
+      apex::overlay::format_memory_mb(0, false);
+  const std::string ip_placeholder =
+      apex::overlay::format_ip(std::string_view(), false);
+  const std::string refresh_placeholder =
+      apex::overlay::format_refresh_hz(0.0, false);
+  const std::string session_placeholder = apex::overlay::format_session_time(0);
   layout_bar_labels(
-      g_settings.overlay_fps ? "--" : nullptr,
-      (g_settings.overlay_cpu || g_settings.all_cpu_usage) ? "--C" : nullptr,
-      (g_settings.overlay_cpu || g_settings.all_cpu_usage) ? "--%" : nullptr,
-      g_settings.overlay_gpu ? "--C" : nullptr,
-      g_settings.overlay_gpu ? "--%" : nullptr,
-      g_settings.overlay_ram ? "---- MB" : nullptr,
-      g_settings.overlay_ip ? "---.---.---.---" : nullptr,
-      g_settings.overlay_fan ? "--%" : nullptr);
+      g_settings.overlay_fps ? fps_placeholder.c_str() : nullptr,
+      (g_settings.overlay_cpu || g_settings.all_cpu_usage)
+          ? temp_placeholder.c_str()
+          : nullptr,
+      (g_settings.overlay_cpu || g_settings.all_cpu_usage)
+          ? percent_placeholder.c_str()
+          : nullptr,
+      g_settings.overlay_gpu ? temp_placeholder.c_str() : nullptr,
+      g_settings.overlay_gpu ? percent_placeholder.c_str() : nullptr,
+      g_settings.overlay_ram ? ram_placeholder.c_str() : nullptr,
+      g_settings.overlay_ip ? ip_placeholder.c_str() : nullptr,
+      g_settings.overlay_fan ? percent_placeholder.c_str() : nullptr,
+      g_settings.overlay_refresh ? refresh_placeholder.c_str() : nullptr,
+      g_settings.overlay_session ? session_placeholder.c_str() : nullptr);
   return true;
 }
 
@@ -525,11 +582,13 @@ bool sample_cpu_usage(const uint32_t idle_tid[kCpuCores], int &current_bank,
       for (int i = 0; i < kCpuCores; ++i)
         avg += s_cpu_usage[i];
       avg /= static_cast<float>(kCpuCores);
-      std::snprintf(cpu_usage, cpu_usage_size, "%.0f%%", avg);
+      std::snprintf(cpu_usage, cpu_usage_size, "%s",
+                    apex::overlay::format_percent(avg, true).c_str());
     }
     return true;
   }
-  std::snprintf(cpu_usage, cpu_usage_size, "--%%");
+  std::snprintf(cpu_usage, cpu_usage_size, "%s",
+                apex::overlay::format_percent(0.0, false).c_str());
   return false;
 }
 
@@ -537,14 +596,10 @@ void format_fps_text(char *buf, size_t buf_size) {
   if (!buf || buf_size == 0)
     return;
   AniketosFpsSample sample{};
-  if (aniketos_fps_read(&sample) == 0 && sample.valid && sample.fps >= 1.0f) {
-    if (sample.fps >= 100.0f)
-      std::snprintf(buf, buf_size, "%.0f", sample.fps);
-    else
-      std::snprintf(buf, buf_size, "%.1f", sample.fps);
-  } else {
-    std::snprintf(buf, buf_size, "--");
-  }
+  const bool available =
+      aniketos_fps_read(&sample) == 0 && sample.valid && sample.fps >= 1.0f;
+  std::snprintf(buf, buf_size, "%s",
+                apex::overlay::format_fps(sample.fps, available).c_str());
 }
 
 void update_overlay_metrics(const uint32_t idle_tid[kCpuCores],
@@ -554,58 +609,83 @@ void update_overlay_metrics(const uint32_t idle_tid[kCpuCores],
                             size_t gpu_temp_size, char *gpu_usage,
                             size_t gpu_usage_size, char *ram_str,
                             size_t ram_size, char *ip_address, size_t ip_size,
-                            char *fan_str, size_t fan_size) {
+                            char *fan_str, size_t fan_size, char *refresh_str,
+                            size_t refresh_size, char *session_str,
+                            size_t session_size) {
   if (!g_settings.overlay_enabled)
     return;
 
   sample_cpu_usage(idle_tid, current_bank, cpu_usage, cpu_usage_size);
 
+  if (g_settings.overlay_refresh)
+    std::snprintf(refresh_str, refresh_size, "%s",
+                  s_refresh_meter.format().c_str());
+
+  if (g_settings.overlay_session) {
+    const double now_seconds = monotonic_seconds();
+    uint64_t elapsed_seconds = 0;
+    if (s_session_start_seconds > 0.0 &&
+        now_seconds > s_session_start_seconds)
+      elapsed_seconds =
+          static_cast<uint64_t>(now_seconds - s_session_start_seconds);
+    std::snprintf(session_str, session_size, "%s",
+                  apex::overlay::format_session_time(elapsed_seconds).c_str());
+  }
+
   if (g_settings.overlay_ram) {
-    if (read_page_table_stats(kVmSystem, kPageTableRam, &s_ram_used, nullptr))
-      std::snprintf(ram_str, ram_size, "%d MB", s_ram_used);
-    else
-      std::snprintf(ram_str, ram_size, "---- MB");
+    const bool ram_ok =
+        read_page_table_stats(kVmSystem, kPageTableRam, &s_ram_used, nullptr);
+    std::snprintf(ram_str, ram_size, "%s",
+                  apex::overlay::format_memory_mb(s_ram_used, ram_ok).c_str());
   }
 
   if (g_settings.overlay_gpu) {
     int soc_temp = 0;
-    if (sceKernelGetSocSensorTemperature(0, &soc_temp) == 0)
-      std::snprintf(gpu_temp, gpu_temp_size, "%dC", soc_temp);
-    else
-      std::snprintf(gpu_temp, gpu_temp_size, "--C");
+    const bool soc_ok = sceKernelGetSocSensorTemperature(0, &soc_temp) == 0;
+    std::snprintf(gpu_temp, gpu_temp_size, "%s",
+                  apex::overlay::format_temperature(soc_temp, soc_ok).c_str());
     if (read_page_table_stats(kVmSystem, kPageTableVram, &s_vram_used,
                               &s_vram_total)) {
       const float vram_percent =
           s_vram_total > 0 ? static_cast<float>(s_vram_used) * 100.0f /
                                  static_cast<float>(s_vram_total)
                            : 0.0f;
-      std::snprintf(gpu_usage, gpu_usage_size, "%.0f%%", vram_percent);
+      std::snprintf(gpu_usage, gpu_usage_size, "%s",
+                    apex::overlay::format_percent(vram_percent,
+                                                  s_vram_total > 0)
+                        .c_str());
     } else {
-      std::snprintf(gpu_usage, gpu_usage_size, "--%%");
+      std::snprintf(gpu_usage, gpu_usage_size, "%s",
+                    apex::overlay::format_percent(0.0, false).c_str());
     }
   }
 
-  if (g_settings.overlay_ip)
-    (void)aniketos_net_get_ip_address(ip_address, ip_size);
+  if (g_settings.overlay_ip) {
+    const bool got_ip =
+        aniketos_net_get_ip_address(ip_address, ip_size) ==
+            ANIKETOS_NET_IP_OK &&
+        ip_address[0] != '\0';
+    const std::string ip_text =
+        apex::overlay::format_ip(ip_address, got_ip);
+    std::snprintf(ip_address, ip_size, "%s", ip_text.c_str());
+  }
 
   if (g_settings.overlay_cpu || g_settings.all_cpu_usage) {
     int cpu_t = 0;
-    if (sceKernelGetCpuTemperature(&cpu_t) == 0)
-      std::snprintf(cpu_temp, cpu_temp_size, "%dC", cpu_t);
-    else
-      std::snprintf(cpu_temp, cpu_temp_size, "--C");
+    const bool cpu_ok = sceKernelGetCpuTemperature(&cpu_t) == 0;
+    std::snprintf(cpu_temp, cpu_temp_size, "%s",
+                  apex::overlay::format_temperature(cpu_t, cpu_ok).c_str());
   }
 
   if (g_settings.overlay_fan) {
     uint16_t duty = 0;
     uint64_t chassis = 0;
-    if (sceKernelGetCurrentFanDuty &&
-        sceKernelGetCurrentFanDuty(&duty, &chassis) == 0) {
-      std::snprintf(fan_str, fan_size, "%.0f%%",
-                    static_cast<double>(duty) * 100.0 / 1024.0);
-    } else {
-      std::snprintf(fan_str, fan_size, "--%%");
-    }
+    const bool fan_ok =
+        sceKernelGetCurrentFanDuty &&
+        sceKernelGetCurrentFanDuty(&duty, &chassis) == 0;
+    const double duty_percent = static_cast<double>(duty) * 100.0 / 1024.0;
+    std::snprintf(fan_str, fan_size, "%s",
+                  apex::overlay::format_fan_duty(duty_percent, fan_ok).c_str());
   }
 }
 
@@ -636,6 +716,8 @@ void OnRender_Hook(MonoObject *instance) {
   static char ip_address[64] = {};
   static char fan_str[32] = "--%";
   static char fps_str[16] = "--";
+  static char refresh_str[24] = "--Hz";
+  static char session_str[24] = "0:00:00";
 
   if (!inited) {
     if (frames_until_init > 0) {
@@ -649,13 +731,16 @@ void OnRender_Hook(MonoObject *instance) {
     }
   }
 
+  sample_session_and_refresh(monotonic_seconds());
+
   if (frames_until_update <= 0) {
     update_overlay_metrics(idle_thread_id, current_bank, cpu_temp,
                            sizeof(cpu_temp), cpu_usage, sizeof(cpu_usage),
                            gpu_temp, sizeof(gpu_temp), gpu_usage,
                            sizeof(gpu_usage), ram_str, sizeof(ram_str),
                            ip_address, sizeof(ip_address), fan_str,
-                           sizeof(fan_str));
+                           sizeof(fan_str), refresh_str, sizeof(refresh_str),
+                           session_str, sizeof(session_str));
     frames_until_update = kOverlayUpdateIntervalFrames - 1;
   } else {
     --frames_until_update;
@@ -678,7 +763,9 @@ void OnRender_Hook(MonoObject *instance) {
         g_settings.overlay_gpu ? gpu_usage : nullptr,
         g_settings.overlay_ram ? ram_str : nullptr,
         g_settings.overlay_ip ? ip_address : nullptr,
-        g_settings.overlay_fan ? fan_str : nullptr);
+        g_settings.overlay_fan ? fan_str : nullptr,
+        g_settings.overlay_refresh ? refresh_str : nullptr,
+        g_settings.overlay_session ? session_str : nullptr);
     frames_until_fps = kFpsUpdateIntervalFrames - 1;
   } else {
     --frames_until_fps;

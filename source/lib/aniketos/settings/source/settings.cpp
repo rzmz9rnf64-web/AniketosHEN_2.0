@@ -475,6 +475,12 @@ int parse_overlay_metric_token(const char *s) {
   if (equals_ignore_case(s, "fan")) {
     return kOverlayMetricFan;
   }
+  if (equals_ignore_case(s, "refresh") || equals_ignore_case(s, "hz")) {
+    return kOverlayMetricRefresh;
+  }
+  if (equals_ignore_case(s, "session") || equals_ignore_case(s, "time")) {
+    return kOverlayMetricSession;
+  }
   return -1;
 }
 
@@ -672,6 +678,10 @@ bool apply_parser(IniParser *parser, Settings *out) {
                                out->overlay_ip);
   out->overlay_fan = parse_bool(ini_get(parser, "overlay.show_fan_duty"),
                                 out->overlay_fan);
+  out->overlay_refresh = parse_bool(ini_get(parser, "overlay.show_refresh"),
+                                    out->overlay_refresh);
+  out->overlay_session = parse_bool(ini_get(parser, "overlay.show_session"),
+                                    out->overlay_session);
   out->overlay_font_size = parse_overlay_font_size(
       ini_get(parser, "overlay.font_size"), out->overlay_font_size);
   if (const char *order = ini_get(parser, "overlay.order")) {
@@ -904,12 +914,18 @@ std::string settings_serialize(const Settings &in) {
   out += "# show_fan_duty displays the current fan duty in percent.\n";
   out += "# Available values: true, false\n";
   out += "show_fan_duty=" + bool_text(in.overlay_fan) + "\n";
+  out += "# show_refresh displays the display refresh rate.\n";
+  out += "# Available values: true, false\n";
+  out += "show_refresh=" + bool_text(in.overlay_refresh) + "\n";
+  out += "# show_session displays time since the ApexHEN session started.\n";
+  out += "# Available values: true, false\n";
+  out += "show_session=" + bool_text(in.overlay_session) + "\n";
   out += "# font_size sets the monitor bar text size.\n";
   out += "# Available values: small, medium, large\n";
   out += "font_size=" + std::string(overlay_font_size_name(in.overlay_font_size)) +
        "\n";
   out += "# order is the left-to-right metric sequence on the bar.\n";
-  out += "# Available values: comma-separated fps, cpu, gpu, memory, ip, fan\n";
+  out += "# Available values: comma-separated fps, cpu, gpu, memory, ip, fan, refresh, session\n";
   out += "order=" + serialize_overlay_order(in.overlay_order) + "\n";
   out += "\n";
   out += "[shortcuts]\n";

@@ -201,6 +201,8 @@ const char *option_icon(OptionId id) {
   case OptionId::PerformanceOverlayIp: return "iconid_network";
   case OptionId::PerformanceOverlayFps: return "iconid_control_center";
   case OptionId::PerformanceOverlayFan: return "iconid_power_options";
+  case OptionId::PerformanceOverlayRefresh: return "iconid_av_crop";
+  case OptionId::PerformanceOverlaySession: return "iconid_date_time";
   case OptionId::RevealSerialNumber: return "iconid_information";
   case OptionId::BuzzerVolume: return "iconid_music";
   case OptionId::BuzzerShort: return "iconid_notification";
