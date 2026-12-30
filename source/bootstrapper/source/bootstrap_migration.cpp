@@ -29,7 +29,7 @@ void bootstrap_migrate_legacy_data(void) {
     aniketos_notify_rich(
         "notify.brand",
         "Copying your " ANIKETOS_DIST_LEGACY_NAME " files to "
-        ANIKETOS_DIST_NAME ". This can take a few minutes; please wait.",
+        APEXHEN_DIST_NAME ". This can take a few minutes; please wait.",
         ANIKETOS_NOTIFY_ICON_PATH, "download", "588193130");
 
   AniketosMigrateReport reports[2] = {};

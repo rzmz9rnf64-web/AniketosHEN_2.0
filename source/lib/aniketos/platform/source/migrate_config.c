@@ -16,7 +16,7 @@ static const char kOptionsKey[] = "show_aniketoshen_options";
 static const char kLegacyOptionsComment[] =
     "# show_onionhen_options adds OnionHEN entries to the game options menu.";
 static const char kOptionsComment[] =
-    "# show_aniketoshen_options adds " ANIKETOS_DIST_NAME
+    "# show_aniketoshen_options adds " APEXHEN_DIST_NAME
     " entries to the game options menu.";
 
 static size_t skip_blanks(const char *line, size_t length) {

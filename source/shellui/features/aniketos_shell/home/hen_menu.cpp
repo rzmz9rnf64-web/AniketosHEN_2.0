@@ -158,7 +158,7 @@ void open_menu(MonoObject *scene) {
   s_payloads = shellui_scan_payloads();
   close_menu();
   std::string failure;
-  s_menu_up = SystemDialogs::ShowPopupMenu(build_rows(), ANIKETOS_DIST_NAME,
+  s_menu_up = SystemDialogs::ShowPopupMenu(build_rows(), APEXHEN_DIST_NAME,
                                            &failure, scene, true);
   s_menu_serial = SystemDialogs::PopupMenuSerial();
   if (!s_menu_up) {

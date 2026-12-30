@@ -112,7 +112,7 @@ int main(void) {
   }
 
   if (bootstrap_stack_running() && !unload_stale_stack()) {
-    bootstrap_notify("notify.boot.conflict", ANIKETOS_DIST_NAME);
+    bootstrap_notify("notify.boot.conflict", APEXHEN_DIST_NAME);
     return 0;
   }
 

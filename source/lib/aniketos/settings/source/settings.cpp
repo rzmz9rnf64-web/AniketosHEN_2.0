@@ -780,7 +780,7 @@ time_t file_mtime(const char *path) {
 std::string settings_serialize(const Settings &in) {
   std::string out;
   out.reserve(4096);
-  out += "# " ANIKETOS_DIST_NAME " configuration\n";
+  out += "# " APEXHEN_DIST_NAME " configuration\n";
   out += "#\n";
   out += "# This file uses semantic schema version 1.\n";
   out += "# Boolean fields accept true or false.\n";
@@ -798,7 +798,7 @@ std::string settings_serialize(const Settings &in) {
   out += "language=" + std::string(language_name(in.ui_lang)) + "\n";
   out += "\n";
   out += "[startup]\n";
-  out += "# open_after_load chooses which page opens after " ANIKETOS_DIST_NAME " finishes loading.\n";
+  out += "# open_after_load chooses which page opens after " APEXHEN_DIST_NAME " finishes loading.\n";
   out += "# Available values: none, home_menu\n";
   out += "open_after_load=" +
        std::string(startup_open_after_load_name(in.startup_open_after_load)) +
@@ -812,7 +812,7 @@ std::string settings_serialize(const Settings &in) {
   out += "show_title_ids=" + bool_text(in.display_tids) + "\n";
   out += "\n";
   out += "[game_menu]\n";
-  out += "# show_aniketoshen_options adds " ANIKETOS_DIST_NAME " entries to the game options menu.\n";
+  out += "# show_aniketoshen_options adds " APEXHEN_DIST_NAME " entries to the game options menu.\n";
   out += "# Available values: true, false\n";
   out += std::string(kGameMenuOptionsKey) + "=" +
        bool_text(in.aniketoshen_game_opts) + "\n";
@@ -835,10 +835,10 @@ std::string settings_serialize(const Settings &in) {
   out += "[app_jailbreak]\n";
   out += "# enabled controls the App lifecycle and sandbox event listeners. "
        "When false,\n";
-  out += "# " ANIKETOS_DIST_NAME " does not register either listener.\n";
+  out += "# " APEXHEN_DIST_NAME " does not register either listener.\n";
   out += "# Available values: true, false\n";
   out += "enabled=" + bool_text(in.app_jailbreak_enabled) + "\n";
-  out += "# debug_notifications shows a notification when " ANIKETOS_DIST_NAME " jailbreaks an app.\n";
+  out += "# debug_notifications shows a notification when " APEXHEN_DIST_NAME " jailbreaks an app.\n";
   out += "# Available values: true, false\n";
   out += "debug_notifications=" + bool_text(in.debug_app_jb_msg) + "\n";
   out += "# exact_title_ids is a comma-separated list of exact 9-character Title IDs.\n";
@@ -917,7 +917,7 @@ std::string settings_serialize(const Settings &in) {
   out += "# Available values: off, r3_l3, l2_triangle, long_options, long_share, share\n";
   out += "cheats_menu=" + std::string(cheats_shortcut_name(in.cheats_shortcut_opt)) +
        "\n";
-  out += "# toolbox controls the shortcut that opens the " ANIKETOS_DIST_NAME " Toolbox.\n";
+  out += "# toolbox controls the shortcut that opens the " APEXHEN_DIST_NAME " Toolbox.\n";
   out += "# Available values: off, l2_r3, long_share, share\n";
   out += "toolbox=" + std::string(toolbox_shortcut_name(in.toolbox_shortcut_opt)) +
        "\n";
@@ -928,13 +928,13 @@ std::string settings_serialize(const Settings &in) {
   out += "autostart_enabled=" + bool_text(in.payload_autostart_enabled) + "\n";
   out += "\n";
   out += "[update]\n";
-  out += "# auto_check checks GitHub for a newer " ANIKETOS_DIST_NAME " build at boot.\n";
+  out += "# auto_check checks GitHub for a newer " APEXHEN_DIST_NAME " build at boot.\n";
   out += "# Downloads are always started manually from the Toolbox.\n";
   out += "# Available values: true, false\n";
   out += "auto_check=" + bool_text(in.update_auto_check) + "\n";
   out += "\n";
   out += "[kstuff]\n";
-  out += "# autoload loads kstuff when " ANIKETOS_DIST_NAME " starts.\n";
+  out += "# autoload loads kstuff when " APEXHEN_DIST_NAME " starts.\n";
   out += "# Available values: true, false\n";
   out += "autoload=" + bool_text(in.kstuff_autoload) + "\n";
   append_services_sections(out, in);

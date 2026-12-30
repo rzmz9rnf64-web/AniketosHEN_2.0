@@ -68,7 +68,7 @@ constexpr Color kClear{0.0f, 0.0f, 0.0f, 0.0f};
 
 constexpr const char *kRootName = "id_aniketos_cheats_menu";
 constexpr const char *kTitleText = "Cheats Menu";
-constexpr const char *kSubtitleText = "powered by AniketosHEN";
+constexpr const char *kSubtitleText = "powered by ApexHEN";
 
 using SetForceInterceptedFn = int (*)(bool intercepted);
 SetForceInterceptedFn s_set_force_intercepted = nullptr;

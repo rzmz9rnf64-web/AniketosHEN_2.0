@@ -7,7 +7,7 @@
 
 namespace aniketos::payload_catalog {
 
-inline constexpr std::string_view kBuiltinSourceName = "AniketosHEN Payloads";
+inline constexpr std::string_view kBuiltinSourceName = "ApexHEN Payloads";
 inline constexpr std::string_view kBuiltinSourceUrl =
     "https://itsplk.github.io/ps5-payloads-mirror/payloads_v2.json";
 inline constexpr std::size_t kMaxSources = 8;

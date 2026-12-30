@@ -230,7 +230,7 @@ function consoleRows() {
   const withInfo = hasPage('console', 'information');
   return smRows(['console'], { after: withInfo ? { information: extra } : {}, tail: [
     ...(withInfo ? [] : [pageRow('hardware', 'chip', t('console.hw.title'), t('console.hw.row.sub')), ...extra]),
-    pageRow('hen', 'activity', 'AniketosHEN', t('console.hen.row.sub')),
+    pageRow('hen', 'activity', 'ApexHEN', t('console.hen.row.sub')),
     pageRow('about', 'settings', t('console.about.title'), t('console.about.row.sub'))] });
 }
 
@@ -259,7 +259,7 @@ const INFO = {
   hardware: [t('console.hw.title'), hardware],
   live: [t('live.title'), (c) => (c.live || store.get('live') ? liveBox() : pausedNote())],
   details: [t('console.id.title'), identityBox],
-  hen: ['AniketosHEN', henBox],
+  hen: ['ApexHEN', henBox],
 };
 
 const crumb = () => h('div', { class: 'crumb' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => go('console'), 'aria-label': t('common.back') }, icon('back'), t('tab.console')));
@@ -362,7 +362,7 @@ function aboutPage(c) {
     section(t('console.about.device'), devicePart(hl, s)),
     section(t('console.devices.title'), deviceList()),
     section(t('console.about.access'), accessPart(hl, s)),
-    section(t('console.about.about'), kv([[t('console.hw.model'), c.model], [t('console.about.firmware'), c.firmware], ['AniketosHEN', HEN_VERSION],
+    section(t('console.about.about'), kv([[t('console.hw.model'), c.model], [t('console.about.firmware'), c.firmware], ['ApexHEN', HEN_VERSION],
       [t('console.about.address'), (c.ip || location.hostname) + (location.port ? ':' + location.port : '')], ['API', hl.api != null ? 'v' + hl.api : null]])),
   ];
 }

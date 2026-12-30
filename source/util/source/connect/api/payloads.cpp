@@ -289,7 +289,7 @@ void run_payload(Request &req, Response &res) {
   if (!may_start(payload.name, res))
     return;
   if (hen_copy(payload.path)) {
-    fail(res, 409, "hen_copy", "This file is a copy of AniketosHEN.");
+    fail(res, 409, "hen_copy", "This file is a copy of ApexHEN.");
     return;
   }
   {

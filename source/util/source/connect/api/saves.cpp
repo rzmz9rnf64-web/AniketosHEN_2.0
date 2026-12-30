@@ -269,7 +269,7 @@ std::string build_manifest(const std::string &user, const std::string &title, bo
   cJSON_AddNumberToObject(manifest, "created", static_cast<double>(time(nullptr)));
   cJSON_AddNumberToObject(manifest, "files", static_cast<double>(file_count));
   cJSON_AddNumberToObject(manifest, "bytes", static_cast<double>(bytes));
-  cJSON_AddStringToObject(manifest, "made_by", "AniketosHEN " ANIKETOSHEN_VERSION);
+  cJSON_AddStringToObject(manifest, "made_by", "ApexHEN " ANIKETOSHEN_VERSION);
   return onion_cjson::print_owned(manifest);
 }
 

@@ -144,7 +144,7 @@ bool receive(Request &req, Response &res, int fd, std::string *sha256) {
     }
     if (hen.feed(buffer.data(), got)) {
       fail(res, 422, "hen_copy",
-           "This file is AniketosHEN itself; it updates through Update instead.");
+           "This file is ApexHEN itself; it updates through Update instead.");
       return false;
     }
     sha256_update(&sha, buffer.data(), got);
@@ -355,7 +355,7 @@ void upload_plugin(Request &req, Response &res) {
   }
   if (!inspection) {
     fail(res, 415, "not_plugin",
-         ("Not an AniketosHEN plugin: " + inspection.error).c_str());
+         ("Not an ApexHEN plugin: " + inspection.error).c_str());
     return;
   }
   const aniketos::plugin::Descriptor &descriptor = inspection.descriptor;

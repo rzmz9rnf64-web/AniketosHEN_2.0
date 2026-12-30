@@ -50,7 +50,7 @@ void aniketos_notify_format(char *out, size_t out_sz, int show_watermark,
 
   vsnprintf(buff, sizeof(buff), aniketos_notify_tr(fmt), ap);
   if (show_watermark) {
-    snprintf(out, out_sz, "[" ANIKETOS_DIST_NAME "] %s", buff);
+    snprintf(out, out_sz, "[" APEXHEN_DIST_NAME "] %s", buff);
   } else {
     snprintf(out, out_sz, "%s", buff);
   }

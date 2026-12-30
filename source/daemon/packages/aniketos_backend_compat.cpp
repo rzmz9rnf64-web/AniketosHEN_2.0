@@ -53,7 +53,7 @@ void load_config_locked() {
 }
 
 bool write_config_locked() {
-  std::string text = "# AniketosHEN backend settings\n";
+  std::string text = "# ApexHEN backend settings\n";
   for (const auto &entry : config_values)
     text += entry.first + "=" + entry.second + "\n";
   if (!mkdir_tree(kDataRoot))
@@ -348,8 +348,8 @@ bool toggle_config(const std::string &key, int override_flag) {
 }
 
 std::string plugins_ini_template() {
-  return "; Plugin rules (AniketosHEN title rules): [DEFAULT] or a title ID, then paths.\n"
-         "; AniketosHEN plugin rules - edit with the Toolbox or by hand.\n"
+  return "; Plugin rules (ApexHEN title rules): [DEFAULT] or a title ID, then paths.\n"
+         "; ApexHEN plugin rules - edit with the Toolbox or by hand.\n"
          "; [DEFAULT]                   every title\n"
          "; [CUSA00001]                 one title; repeat the header for several\n"
          "; /path/plugin.prx            may be loaded by hand on those titles\n"

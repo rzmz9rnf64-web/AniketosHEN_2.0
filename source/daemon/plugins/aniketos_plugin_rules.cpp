@@ -103,7 +103,9 @@ void add_rule(std::vector<plugin_binding> &bindings, const std::string &path,
 bool plugins_ini_uses_aniketos_rules() {
   const std::string text = read_text_file(kPluginsIniPath);
   if (text.find("AniketosHEN title rules") != std::string::npos ||
-      text.find("AniketosHEN plugin rules") != std::string::npos)
+      text.find("AniketosHEN plugin rules") != std::string::npos ||
+      text.find("ApexHEN title rules") != std::string::npos ||
+      text.find("ApexHEN plugin rules") != std::string::npos)
     return true;
 
   size_t start = 0;

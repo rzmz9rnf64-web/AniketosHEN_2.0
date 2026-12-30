@@ -118,7 +118,7 @@ bool bootstrap_safety_lock(void) {
       ANIKETOS_INSTANCE_LOCK_BUSY)
     return true;
   if (if_exists(ANIKETOS_NOTIFY_ICON_PATH))
-    show_notice(ANIKETOS_DIST_NAME " is already starting. Please wait for it to "
+    show_notice(APEXHEN_DIST_NAME " is already starting. Please wait for it to "
                 "finish.",
                 "588193134");
   return false;

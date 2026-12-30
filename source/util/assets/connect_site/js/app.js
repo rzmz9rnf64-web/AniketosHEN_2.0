@@ -118,7 +118,7 @@ function show(r, dir) {
     el.style.setProperty('--view-x', (previous >= 0 && next < previous ? -14 : 14) + 'px');
     el.classList.add('on');
     active = tab;
-    document.title = t('tab.' + tab.id) + ' · AniketosHEN';
+    document.title = t('tab.' + tab.id) + ' · ApexHEN';
   }
   placeIndicators(tab.id);
   tab.route(r.rest, dir);
