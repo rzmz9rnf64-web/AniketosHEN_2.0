@@ -4,6 +4,12 @@
  */
 #pragma once
 
+/* ApexHEN: an independent fork. Display name is ApexHEN; on-disk folders keep
+ * the AniketosHEN_2.0 names so existing installs and configs migrate with no
+ * copy step. */
+#define APEXHEN_DIST_NAME "ApexHEN"
+#define APEXHEN_VERSION "0.1.0-dev"
+#define APEXHEN_BASE "AniketosHEN 2.1.3"
 #define ANIKETOS_DIST_NAME "AniketosHEN"
 #define ANIKETOS_DIST_DIR_NAME "AniketosHEN_2.0"
 

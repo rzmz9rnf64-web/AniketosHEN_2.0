@@ -91,6 +91,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
   "${PROJECT_ROOT}/lib/aniketos/plugin_manager/include"
   "${PROJECT_ROOT}/lib/aniketos/sprx/include"
   "${PROJECT_ROOT}/lib/bt_audio/include"
+  "${PROJECT_ROOT}/lib/apex/patches/include"
   "${PROJECT_ROOT}/include"
 )
 # CBC for MC4 / ShnExt AES
@@ -123,12 +124,13 @@ target_link_directories(${PROJECT_NAME} PUBLIC
   "${PS5_PAYLOAD_SDK}/target/lib"
 )
 target_link_options(${PROJECT_NAME} PRIVATE "-Wl,--gc-sections" "-Wl,--icf=safe")
-add_dependencies(${PROJECT_NAME} hijacker aniketos_settings aniketos_ipc aniketos_proc aniketos_platform aniketos_payload aniketos_ready aniketos_elfldr aniketos_payload_catalog)
+add_dependencies(${PROJECT_NAME} hijacker aniketos_settings aniketos_ipc aniketos_proc aniketos_platform aniketos_payload aniketos_ready aniketos_elfldr aniketos_payload_catalog apex_patches)
 if(TARGET aniketos_version)
   add_dependencies(${PROJECT_NAME} aniketos_version)
 endif()
 # keystone: ShnExt ASM only
 target_link_libraries(${PROJECT_NAME} PUBLIC
+    apex_patches
     aniketos_ipc
     aniketos_settings
     aniketos_payload_catalog

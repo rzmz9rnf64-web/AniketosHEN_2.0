@@ -10,8 +10,10 @@ namespace {
 
 void get_health(Request &, Response &res) {
   cJSON *data = cJSON_CreateObject();
-  cJSON_AddStringToObject(data, "name", "AniketosHEN");
-  cJSON_AddStringToObject(data, "version", ANIKETOSHEN_VERSION);
+  cJSON_AddStringToObject(data, "name", APEXHEN_DIST_NAME);
+  cJSON_AddStringToObject(data, "version", APEXHEN_VERSION);
+  cJSON_AddStringToObject(data, "base", APEXHEN_BASE);
+  cJSON_AddStringToObject(data, "base_version", ANIKETOSHEN_VERSION);
   cJSON_AddNumberToObject(data, "api", 1);
   cJSON_AddBoolToObject(data, "pin", pin_set());
   cJSON_AddBoolToObject(data, "trust_all", trust_all());
@@ -55,5 +57,6 @@ void web::register_api_routes() {
   register_saves();
   register_files();
   register_memdbg();
+  register_apex_patches();
   start_live_events();
 }

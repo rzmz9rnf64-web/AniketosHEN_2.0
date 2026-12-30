@@ -16,7 +16,8 @@ inline constexpr std::size_t kMaxPublishedAtLength = 40;
 inline constexpr std::string_view kStableChannel = "stable";
 inline constexpr std::string_view kUpdateHost = "github.com";
 inline constexpr std::string_view kLatestReleaseUrl =
-    "https://api.github.com/repos/Andrew-dll/AniketosHEN_2.0/releases/latest";
+    // ApexHEN: upstream AniketosHEN releases must never replace this fork.
+    "https://api.github.com/repos/rzmz9rnf64-web/ApexHEN/releases/latest";
 inline constexpr std::string_view kManifestAssetName = "update.json";
 inline constexpr std::size_t kMaxReleaseBytes = 256 * 1024;
 

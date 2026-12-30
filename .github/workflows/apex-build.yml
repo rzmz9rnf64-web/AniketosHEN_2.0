@@ -1,0 +1,96 @@
+name: ApexHEN 0.1 dev build
+
+on:
+  push:
+    branches: [ apex/0.1-dev ]
+  workflow_dispatch:
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout ApexHEN
+        uses: actions/checkout@v4
+      - name: Build and run host tests
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 \
+            -I source/lib/apex/patches/include \
+            tests/host/apex_patches_test.cpp \
+            source/lib/apex/patches/source/patch_xml.cpp \
+            source/lib/apex/patches/source/patch_lines.cpp \
+            source/lib/apex/patches/source/patch_registry.cpp \
+            -o apex_patches_test
+          ./apex_patches_test
+
+  build:
+    needs: host-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout ApexHEN
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Checkout PS5 payload SDK
+        uses: actions/checkout@v4
+        with:
+          repository: ps5-payload-dev/sdk
+          path: sdk
+          ref: master
+
+      - name: Install prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 llvm-18-dev cmake ninja-build python3 python3-pyelftools xz-utils librsvg2-bin wget zip socat meson pkg-config git
+
+      - name: Build SDK and libc++
+        env:
+          DESTDIR: ${{ runner.tool_cache }}/ps5-payload-sdk
+          PS5_PAYLOAD_SDK: ${{ runner.tool_cache }}/ps5-payload-sdk
+          MAKEFLAGS: -j4
+        run: |
+          cd sdk
+          make install
+          ./libcxx.sh
+
+      - name: Install PS5 libraries (libcurl + CA bundle)
+        env:
+          PS5_PAYLOAD_SDK: ${{ runner.tool_cache }}/ps5-payload-sdk
+        run: |
+          wget -q https://github.com/ps5-payload-dev/pacbrew-repo/releases/latest/download/ps5-payload-dev.tar.gz
+          tar xf ps5-payload-dev.tar.gz -C "$PS5_PAYLOAD_SDK/target" --strip-components=3 opt/ps5-payload-sdk/target/user/homebrew
+          ls "$PS5_PAYLOAD_SDK/target/user/homebrew/lib/libcurl.a" "$PS5_PAYLOAD_SDK/target/user/homebrew/etc/ca-bundle.crt" "$PS5_PAYLOAD_SDK/target/user/homebrew/include/curl/curl.h"
+
+      - name: Configure ApexHEN
+        env:
+          PS5_PAYLOAD_SDK: ${{ runner.tool_cache }}/ps5-payload-sdk
+        run: |
+          cd src
+          source "$PS5_PAYLOAD_SDK/toolchain/prospero.sh"
+          cmake -S source -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$PS5_PAYLOAD_SDK/toolchain/prospero.cmake"
+
+      - name: Build ApexHEN
+        env:
+          PS5_PAYLOAD_SDK: ${{ runner.tool_cache }}/ps5-payload-sdk
+        run: |
+          cd src
+          cmake --build build -j"$(nproc)"
+
+      - name: Show outputs
+        run: |
+          ls -la src/build/bin
+          sha256sum src/build/bin/bootstrapper.elf src/build/bin/bootstrapper.elf.lzma src/build/bin/AniketosHEN.elf || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: apexhen-0.1.0-dev
+          path: |
+            src/build/bin/bootstrapper.elf
+            src/build/bin/bootstrapper.elf.lzma
+            src/build/bin/bootstrapper.elf.sha1
+            src/build/bin/AniketosHEN.elf
+          if-no-files-found: error
