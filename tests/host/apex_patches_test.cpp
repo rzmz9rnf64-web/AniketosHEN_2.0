@@ -651,7 +651,7 @@ static void test_apply_launch_plan() {
   memory.place(0x10000504, {0x48, 0x8B, 0x00, 0x00, 0x89});
   memory.place(0x10000800, {0xDE, 0xAD, 0xBE, 0xEF, 0x00});
 
-  const PatchApplyReport report = apply_launch_plan(plan, memory, base);
+  const PatchApplyReport report = apply_launch_plan(plan, memory, base, 0x1000);
   CHECK(report.title_id == "PPSA04609");
   CHECK(report.ops_applied == 4);
   CHECK(report.ops_failed == 1);
