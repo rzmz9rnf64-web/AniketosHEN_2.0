@@ -133,7 +133,7 @@ async function toggle(p, on, sw) {
   try {
     await withApproval(() => post('/apex/patches/' + enc(p.key), { enabled: !!on }), t('patches.reason'));
     toast(t(on ? 'patches.enabled' : 'patches.disabled', { name: p.name }), 'ok');
-    plans.delete(p.key);
+    plans.clear();
   } catch (e) { setSwitch(sw, !on); toastErr(e); }
   busy.delete(p.key);
   await load(true);
@@ -172,8 +172,9 @@ export default {
   id: 'patches', icon: 'wrench',
   mount(el) {
     root = el;
+    if (input) input.remove();
     input = h('input', { type: 'file', accept: '.xml,text/xml,application/xml', multiple: true, hidden: true, onchange: () => { const fs = input.files; input.value = ''; sendFiles(fs); } });
-    root.append(input);
+    document.body.append(input);
     clearInterval(timer);
     timer = setInterval(() => {
       if (shown && root.classList.contains('on') && document.visibilityState === 'visible') loadStatus();
