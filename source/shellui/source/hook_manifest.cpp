@@ -21,6 +21,7 @@
 #include "aniketos_shell/toolbox/kbm_toolbox.hpp"
 #include "aniketos_shell/toolbox/bt_audio_page.hpp"
 #include "aniketos_shell/toolbox/apex_games_page.hpp"
+#include "aniketos_shell/toolbox/apex_diag_page.hpp"
 #include "aniketos_shell/toolbox/apex_patches_page.hpp"
 #include "aniketos_shell/folders/folders.hpp"
 #include "aniketos_shell/system_ui/pin_lock.hpp"
@@ -165,6 +166,9 @@ bool toolbox_render_page(const toolbox::RouteResult& route,
     break;
   case toolbox::Page::ApexGames:
     ApexGamesPage::GenerateXml(xml);
+    break;
+  case toolbox::Page::ApexDiag:
+    ApexDiagPage::GenerateXml(xml);
     break;
   case toolbox::Page::FolderSort:
     xml = Folders::FolderSortResourceXml(resource);

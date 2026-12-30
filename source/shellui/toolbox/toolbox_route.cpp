@@ -129,6 +129,8 @@ RouteResult resolve_resource(const RouteInput &in) {
     out.page = Page::ApexPatches;
   } else if (is_apex_games_resource(in.resource)) {
     out.page = Page::ApexGames;
+  } else if (is_apex_diag_resource(in.resource)) {
+    out.page = Page::ApexDiag;
   } else if (is_folder_sort_resource(in.resource)) {
     out.page = Page::FolderSort;
   } else {

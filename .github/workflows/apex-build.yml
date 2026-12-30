@@ -31,6 +31,14 @@ jobs:
             source/lib/apex/games/source/session_tracker.cpp \
             -o apex_games_test
           ./apex_games_test
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 \
+            -I source/lib/apex/diag/include \
+            tests/host/apex_diag_test.cpp \
+            source/lib/apex/diag/source/boot_state.cpp \
+            source/lib/apex/diag/source/backup.cpp \
+            source/lib/apex/diag/source/logs.cpp \
+            -o apex_diag_test
+          ./apex_diag_test
 
   build:
     needs: host-tests

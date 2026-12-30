@@ -842,6 +842,9 @@ void append_toolbox_game_group(ps5ui::Group& g) {
       .link("id_apex_games", toolbox_i18n::tr("apex_games.link"),
             "apex_games.xml", toolbox_i18n::tr("apex_games.link.sub"),
             kIconGame)
+      .link("id_apex_diag", toolbox_i18n::tr("apex_diag.link"),
+            "apex_diag.xml", toolbox_i18n::tr("apex_diag.link.sub"),
+            kIconDebug)
       .link("id_kbm", toolbox_i18n::tr("kbm.link"), "kbm.xml",
             toolbox_i18n::tr("kbm.link.sub"), kIconGame)
       .link("id_sprx", toolbox_i18n::tr("sprx.link"), "sprx.xml",
