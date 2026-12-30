@@ -21,6 +21,7 @@ jobs:
             source/lib/apex/patches/source/patch_lines.cpp \
             source/lib/apex/patches/source/patch_registry.cpp \
             source/lib/apex/patches/source/patch_plan.cpp \
+            source/lib/apex/patches/source/patch_store.cpp \
             -o apex_patches_test
           ./apex_patches_test
 

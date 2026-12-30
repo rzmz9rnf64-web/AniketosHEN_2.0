@@ -6,6 +6,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <limits>
 
 namespace apex::patches {
@@ -205,9 +206,186 @@ LaunchPlan build_launch_plan(const PatchRegistry &registry,
     }
 
     plan.applied_keys.push_back(view.key);
+    if (plan.module.empty()) {
+      const std::string elf = trim_ascii(view.entry.app_elf);
+      if (!elf.empty())
+        plan.module = elf;
+    }
     plan.ops.insert(plan.ops.end(), patch_ops.begin(), patch_ops.end());
   }
+  if (plan.module.empty())
+    plan.module = "eboot.bin";
   return plan;
+}
+
+bool encode_jump32(uint64_t source, uint64_t destination,
+                   std::vector<uint8_t> *out) {
+  if (out == nullptr)
+    return false;
+  const int64_t delta =
+      static_cast<int64_t>(destination) - static_cast<int64_t>(source + 5);
+  if (delta < std::numeric_limits<int32_t>::min() ||
+      delta > std::numeric_limits<int32_t>::max())
+    return false;
+  out->assign(5, 0);
+  (*out)[0] = 0xE9;
+  const int32_t rel = static_cast<int32_t>(delta);
+  std::memcpy(out->data() + 1, &rel, sizeof(rel));
+  return true;
+}
+
+uint64_t find_mask(PlanMemory &memory, uint64_t start, uint64_t limit,
+                   const std::vector<int> &pattern, std::size_t chunk) {
+  const std::size_t length = pattern.size();
+  if (length == 0 || limit < length)
+    return 0;
+  if (chunk < length)
+    chunk = length;
+  std::vector<uint8_t> buffer(chunk + length - 1);
+  uint64_t offset = 0;
+  while (offset + length <= limit) {
+    const uint64_t remaining = limit - offset;
+    const std::size_t wanted = static_cast<std::size_t>(
+        remaining < buffer.size() ? remaining : buffer.size());
+    if (wanted < length)
+      break;
+    if (!memory.read(start + offset, buffer.data(), wanted)) {
+      offset += chunk;
+      continue;
+    }
+    for (std::size_t at = 0; at + length <= wanted; ++at) {
+      bool matched = true;
+      for (std::size_t i = 0; i < length; ++i) {
+        if (pattern[i] >= 0 &&
+            buffer[at + i] != static_cast<uint8_t>(pattern[i])) {
+          matched = false;
+          break;
+        }
+      }
+      if (matched)
+        return start + offset + at;
+    }
+    if (wanted < buffer.size())
+      break;
+    offset += chunk;
+  }
+  return 0;
+}
+
+namespace {
+
+bool write_bytes(PlanMemory &memory, uint64_t address,
+                 const std::vector<uint8_t> &bytes) {
+  if (bytes.empty())
+    return true;
+  return memory.write(address, bytes.data(), bytes.size());
+}
+
+uint64_t shifted_site(uint64_t found, int64_t offset) {
+  if (offset >= 0)
+    return found + static_cast<uint64_t>(offset);
+  const uint64_t back =
+      static_cast<uint64_t>(-(offset + 1)) + 1; // safe for INT64_MIN
+  return back > found ? 0 : found - back;
+}
+
+OpResult apply_one_op(const PlannedOp &op, PlanMemory &memory,
+                      uint64_t map_base, uint64_t scan_limit) {
+  OpResult result;
+  result.patch_key = op.patch_key;
+  result.line_index = op.line_index;
+  result.kind = op.kind;
+
+  if (op.kind == PlanOpKind::Write) {
+    const uint64_t site = op.resolved(map_base);
+    result.site = site;
+    result.status =
+        write_bytes(memory, site, op.bytes) ? OpStatus::Applied
+                                            : OpStatus::WriteFailed;
+    return result;
+  }
+
+  const uint64_t found = find_mask(memory, map_base, scan_limit, op.pattern);
+  if (found == 0) {
+    result.status = OpStatus::PatternNotFound;
+    return result;
+  }
+  const uint64_t site = shifted_site(found, op.offset);
+  if (site == 0) {
+    result.status = OpStatus::WriteFailed;
+    return result;
+  }
+  result.site = site;
+
+  if (op.kind == PlanOpKind::MaskWrite) {
+    result.status =
+        write_bytes(memory, site, op.bytes) ? OpStatus::Applied
+                                            : OpStatus::WriteFailed;
+    return result;
+  }
+
+  const uint64_t cave = find_mask(memory, map_base, scan_limit, op.jump_target);
+  if (cave == 0) {
+    result.status = OpStatus::TargetNotFound;
+    return result;
+  }
+  const uint64_t cave_end = cave + op.bytes.size();
+  std::vector<uint8_t> jump_back;
+  if (op.jump_size < kDefaultJumpSize ||
+      !encode_jump32(cave_end, site + op.jump_size, &jump_back)) {
+    result.status = OpStatus::JumpOutOfRange;
+    return result;
+  }
+  std::vector<uint8_t> jump_in_raw;
+  if (!encode_jump32(site, cave, &jump_in_raw)) {
+    result.status = OpStatus::JumpOutOfRange;
+    return result;
+  }
+  std::vector<uint8_t> jump_in(op.jump_size, 0x90);
+  std::memcpy(jump_in.data(), jump_in_raw.data(), jump_in_raw.size());
+
+  if (!write_bytes(memory, cave, op.bytes) ||
+      !write_bytes(memory, cave_end, jump_back) ||
+      !write_bytes(memory, site, jump_in)) {
+    result.status = OpStatus::WriteFailed;
+    return result;
+  }
+  result.status = OpStatus::Applied;
+  return result;
+}
+
+} // namespace
+
+PatchApplyReport apply_launch_plan(const LaunchPlan &plan, PlanMemory &memory,
+                                   uint64_t map_base, uint64_t scan_limit) {
+  PatchApplyReport report;
+  report.title_id = plan.title_id;
+  report.app_ver = plan.app_ver;
+
+  std::size_t index = 0;
+  while (index < plan.ops.size()) {
+    const std::string patch_key = plan.ops[index].patch_key;
+    bool patch_ok = true;
+    while (index < plan.ops.size() && plan.ops[index].patch_key == patch_key) {
+      if (patch_ok) {
+        const OpResult result =
+            apply_one_op(plan.ops[index], memory, map_base, scan_limit);
+        report.results.push_back(result);
+        if (result.status == OpStatus::Applied)
+          ++report.ops_applied;
+        else {
+          ++report.ops_failed;
+          patch_ok = false;
+        }
+      }
+      ++index;
+    }
+    if (patch_ok)
+      report.applied_keys.push_back(patch_key);
+    else
+      report.failed_keys.push_back(patch_key);
+  }
+  return report;
 }
 
 } // namespace apex::patches

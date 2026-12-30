@@ -1,15 +1,25 @@
 /* Project ApexHEN — host-side unit tests for the game patch manager core.
  * Build: g++ -std=c++17 -Wall -Wextra -Werror -I source/lib/apex/patches/include \
- *        tests/host/apex_patches_test.cpp <three .cpp files> -o apex_patches_test */
+ *        tests/host/apex_patches_test.cpp <four .cpp files> -o apex_patches_test */
 #include "apex/patches/patch_lines.hpp"
 #include "apex/patches/patch_plan.hpp"
 #include "apex/patches/patch_registry.hpp"
+#include "apex/patches/patch_store.hpp"
 #include "apex/patches/patch_xml.hpp"
 
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 #include <string>
 #include <vector>
+
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 using namespace apex::patches;
 
@@ -405,6 +415,7 @@ static void test_launch_plan() {
   const LaunchPlan plan = build_launch_plan(registry, game);
   CHECK(plan.title_id == "PPSA04609");
   CHECK(plan.app_ver == "01.017.000");
+  CHECK(plan.module == "eboot.bin");
   CHECK(plan.applied_keys.size() == 2);
   CHECK(plan.skipped_keys.size() == 2);
   CHECK(plan.ops.size() == 5);
@@ -521,6 +532,280 @@ static void test_plan_mask_jump32_size_rules() {
   CHECK(plan.skipped_keys.size() == 1);
 }
 
+
+/* ---- launch applier (executor) ----------------------------------------- */
+
+class FlatMemory final : public PlanMemory {
+public:
+  FlatMemory(uint64_t base, std::size_t size) : base_(base), bytes_(size, 0) {}
+
+  bool read(uint64_t address, void *buffer, std::size_t length) override {
+    if (!in_range(address, length))
+      return false;
+    std::memcpy(buffer, bytes_.data() + (address - base_), length);
+    return true;
+  }
+
+  bool write(uint64_t address, const void *buffer, std::size_t length) override {
+    if (!in_range(address, length))
+      return false;
+    std::memcpy(bytes_.data() + (address - base_), buffer, length);
+    return true;
+  }
+
+  void place(uint64_t address, std::initializer_list<uint8_t> data) {
+    std::size_t i = 0;
+    for (uint8_t value : data)
+      bytes_[address - base_ + i++] = value;
+  }
+
+  uint8_t byte(uint64_t address) const { return bytes_[address - base_]; }
+
+private:
+  bool in_range(uint64_t address, std::size_t length) const {
+    if (address < base_ || address - base_ > bytes_.size())
+      return false;
+    return length <= bytes_.size() - (address - base_);
+  }
+
+  uint64_t base_;
+  std::vector<uint8_t> bytes_;
+};
+
+static void test_find_mask_and_jump_encoding() {
+  FlatMemory memory(0x10000000, 0x200);
+  memory.place(0x10000010, {0x48, 0x8B, 0x11, 0x22, 0x89});
+  const std::vector<int> pattern = {0x48, 0x8B, -1, -1, 0x89};
+  CHECK(find_mask(memory, 0x10000000, 0x200, pattern) == 0x10000010);
+  // A tiny chunk forces the overlap path (chunk 4, pattern 5).
+  CHECK(find_mask(memory, 0x10000000, 0x200, pattern, 4) == 0x10000010);
+  const std::vector<int> missing = {0x48, 0x8B, -1, -1, 0x8A};
+  CHECK(find_mask(memory, 0x10000000, 0x200, missing) == 0);
+  CHECK(find_mask(memory, 0x10000000, 0x200, std::vector<int>()) == 0);
+  // A window that ends before the pattern does not find it.
+  CHECK(find_mask(memory, 0x10000000, 0x10, pattern) == 0);
+
+  std::vector<uint8_t> jump;
+  CHECK(encode_jump32(0x1000, 0x2000, &jump));
+  CHECK(jump.size() == 5);
+  CHECK(jump[0] == 0xE9);
+  int32_t rel = 0;
+  std::memcpy(&rel, jump.data() + 1, 4);
+  CHECK(rel == 0xFFB);
+  CHECK(encode_jump32(0x1000, 0x1005, &jump));
+  std::memcpy(&rel, jump.data() + 1, 4);
+  CHECK(rel == 0);
+  CHECK(!encode_jump32(0x1000, 0x80002000ull, &jump));
+  CHECK(!encode_jump32(0x1000, 0x1000, nullptr));
+}
+
+static const char *kApplyXml = R"XML(<Patch>
+  <TitleID><ID>PPSA04609</ID></TitleID>
+  <Metadata Title="Apply" Name="Apply A" AppVer="1.0" AppElf="eboot-custom.elf" ImageBase="0x10000000">
+    <PatchList>
+      <Line Type="bytes32" Address="0x10000200" Value="0x11223344"/>
+      <Line Type="mask" Address="48 8B ?? ?? 89" Value="0x9090909090" Offset="-4"/>
+      <Line Type="mask_jump32" Address="E8 ?? ?? ?? ??" Value="0xCCCCCCCC" Target="DE AD BE EF 00" Offset="16" Size="8"/>
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Apply" Name="Apply fail skip" AppVer="1.0" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="mask" Address="AA BB CC DD EE" Value="0x90"/>
+      <Line Type="bytes32" Address="0x10000300" Value="0x99"/>
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Apply" Name="Apply after" AppVer="1.0" AppElf="eboot.bin" ImageBase="0x10000000">
+    <PatchList>
+      <Line Type="byte" Address="0x10000310" Value="0x77"/>
+    </PatchList>
+  </Metadata>
+</Patch>)XML";
+
+static void test_apply_launch_plan() {
+  std::vector<ParseIssue> issues;
+  const auto entries = parse_patch_xml(kApplyXml, "apply.xml", issues);
+  CHECK(issues.empty());
+  CHECK(entries.size() == 3);
+  if (entries.size() != 3)
+    return;
+  PatchRegistry registry;
+  registry.add_entries(entries);
+  const GameInfo game{"PPSA04609", "Apply", "1.0"};
+  const auto views = registry.list_for_game(game);
+  CHECK(views.size() == 3);
+  for (const auto &view : views)
+    CHECK(registry.set_enabled(view.key, true));
+
+  const LaunchPlan plan = build_launch_plan(registry, game);
+  CHECK(plan.module == "eboot-custom.elf");
+  CHECK(plan.ops.size() == 6);
+  CHECK(plan.applied_keys.size() == 3);
+
+  const uint64_t base = 0x10000000;
+  FlatMemory memory(base, 0x1000);
+  memory.place(0x10000400, {0xE8, 0x11, 0x22, 0x33, 0x44});
+  // mask pattern 48 8B ?? ?? 89 found at 0x10000504; offset -4 -> site 0x10000500
+  memory.place(0x10000504, {0x48, 0x8B, 0x00, 0x00, 0x89});
+  memory.place(0x10000800, {0xDE, 0xAD, 0xBE, 0xEF, 0x00});
+
+  const PatchApplyReport report = apply_launch_plan(plan, memory, base);
+  CHECK(report.title_id == "PPSA04609");
+  CHECK(report.ops_applied == 4);
+  CHECK(report.ops_failed == 1);
+  CHECK(report.applied_keys.size() == 2);
+  CHECK(report.failed_keys.size() == 1);
+  CHECK(report.results.size() == 5);
+  if (report.results.size() == 5) {
+    CHECK(report.results[0].status == OpStatus::Applied);
+    CHECK(report.results[0].kind == PlanOpKind::Write);
+    CHECK(report.results[0].site == 0x10000200);
+    CHECK(report.results[1].status == OpStatus::Applied);
+    CHECK(report.results[1].kind == PlanOpKind::MaskWrite);
+    CHECK(report.results[1].site == 0x10000500);
+    CHECK(report.results[2].status == OpStatus::Applied);
+    CHECK(report.results[2].kind == PlanOpKind::MaskJump32);
+    CHECK(report.results[2].site == 0x10000410);
+    CHECK(report.results[3].status == OpStatus::PatternNotFound);
+    CHECK(report.results[4].status == OpStatus::Applied);
+    CHECK(report.results[4].site == 0x10000310);
+  }
+  // Write op: bytes32 little-endian.
+  CHECK(memory.byte(0x10000200) == 0x44);
+  CHECK(memory.byte(0x10000201) == 0x33);
+  CHECK(memory.byte(0x10000202) == 0x22);
+  CHECK(memory.byte(0x10000203) == 0x11);
+  // MaskWrite at found - 4.
+  for (int i = 0; i < 5; ++i)
+    CHECK(memory.byte(0x10000500 + i) == 0x90);
+  CHECK(memory.byte(0x10000504) == 0x90);
+  // MaskJump32: E9 into the cave at the site (padded to Size) ...
+  CHECK(memory.byte(0x10000410) == 0xE9);
+  int32_t into = 0;
+  std::memcpy(&into, &memory.byte(0x10000411), 4);
+  CHECK(into == 0x10000800 - (0x10000410 + 5));
+  CHECK(memory.byte(0x10000415) == 0x90);
+  CHECK(memory.byte(0x10000417) == 0x90);
+  // ... cave payload ...
+  CHECK(memory.byte(0x10000800) == 0xCC);
+  CHECK(memory.byte(0x10000803) == 0xCC);
+  // ... then the E9 back to site + Size right after the cave payload.
+  CHECK(memory.byte(0x10000804) == 0xE9);
+  int32_t back = 0;
+  std::memcpy(&back, &memory.byte(0x10000805), 4);
+  CHECK(back == static_cast<int32_t>((0x10000410 + 8) - (0x10000804 + 5)));
+  // The failed patch's second line was skipped; the next patch still ran.
+  CHECK(memory.byte(0x10000310) == 0x77);
+}
+
+static void test_apply_failure_cases() {
+  const uint64_t base = 0x20000000;
+
+  // MaskJump32 with no cave Target in the module.
+  FlatMemory memory(base, 0x400);
+  memory.place(0x20000040, {0xAA});
+  PlannedOp jump;
+  jump.patch_key = "k-jump";
+  jump.kind = PlanOpKind::MaskJump32;
+  jump.pattern = {0xAA};
+  jump.jump_target = {0xBB, 0xCC};
+  jump.bytes = {0x90};
+  jump.offset = 0;
+  jump.jump_size = 5;
+  LaunchPlan plan;
+  plan.ops.push_back(jump);
+  const PatchApplyReport missing_cave = apply_launch_plan(plan, memory, base, 0x400);
+  CHECK(missing_cave.results.size() == 1);
+  CHECK(missing_cave.results[0].status == OpStatus::TargetNotFound);
+  CHECK(missing_cave.failed_keys.size() == 1 && missing_cave.failed_keys[0] == "k-jump");
+  CHECK(missing_cave.applied_keys.empty());
+
+  // Jump displacement that does not fit in int32.
+  FlatMemory small(base, 0x200);
+  small.place(0x20000040, {0xAA});
+  small.place(0x20000100, {0xBB, 0xCC});
+  PlannedOp huge = jump;
+  huge.jump_size = 0xFFFFFFFFu;
+  plan.ops.clear();
+  plan.ops.push_back(huge);
+  const PatchApplyReport out_of_range = apply_launch_plan(plan, small, base, 0x200);
+  CHECK(out_of_range.results.size() == 1);
+  CHECK(out_of_range.results[0].status == OpStatus::JumpOutOfRange);
+
+  // A write outside the module fails, and the rest of that patch is skipped.
+  PlannedOp bad_write;
+  bad_write.patch_key = "k-write";
+  bad_write.kind = PlanOpKind::Write;
+  bad_write.address = 0x20000000 + 0x1000;
+  bad_write.image_base = 0x20000000;
+  bad_write.bytes = {0x01, 0x02};
+  PlannedOp skipped;
+  skipped.patch_key = "k-write";
+  skipped.kind = PlanOpKind::Write;
+  skipped.address = 0x20000010;
+  skipped.image_base = 0x20000000;
+  skipped.bytes = {0x09};
+  plan.ops.clear();
+  plan.ops.push_back(bad_write);
+  plan.ops.push_back(skipped);
+  const PatchApplyReport write_failed = apply_launch_plan(plan, small, base, 0x200);
+  CHECK(write_failed.results.size() == 1);
+  CHECK(write_failed.results[0].status == OpStatus::WriteFailed);
+  CHECK(small.byte(0x20000010) == 0);
+  CHECK(write_failed.failed_keys.size() == 1);
+}
+
+static void test_patch_store_roundtrip() {
+  const char *dir = "apex_store_test_dir";
+#ifdef _WIN32
+  (void)_mkdir(dir);
+#else
+  (void)mkdir(dir, 0755);
+#endif
+  const std::string xml_path = std::string(dir) + "/patch1.xml";
+  const std::string state_path = std::string(dir) + "/state.tsv";
+
+  FILE *file = std::fopen(xml_path.c_str(), "wb");
+  CHECK(file != nullptr);
+  if (!file)
+    return;
+  std::fwrite(kValidXml, 1, std::strlen(kValidXml), file);
+  std::fclose(file);
+
+  PatchStorePaths paths;
+  paths.primary_dir = dir;
+  paths.compat_dir = "apex_store_missing_dir";
+  paths.state_path = state_path.c_str();
+  const LoadedPatchStore loaded = load_patch_store(paths);
+  CHECK(loaded.files.size() == 1);
+  CHECK(loaded.registry.size() == 2);
+  CHECK(loaded.issues.empty());
+
+  std::string key;
+  for (const auto &entry : loaded.registry.entries()) {
+    if (entry.name == "Unlock 60 FPS & skip intro") {
+      key = patch_key("PPSA04609", entry);
+      break;
+    }
+  }
+  CHECK(!key.empty());
+  CHECK(loaded.registry.set_enabled(key, true));
+  CHECK(save_patch_state(state_path.c_str(), loaded.registry));
+
+  const LoadedPatchStore reloaded = load_patch_store(paths);
+  CHECK(reloaded.registry.is_enabled(key));
+  CHECK(reloaded.registry.enabled_keys().size() == 1);
+  CHECK(reloaded.registry.reset_title("PPSA04609") == 1);
+  CHECK(!reloaded.registry.is_enabled(key));
+
+  std::remove(xml_path.c_str());
+  std::remove(state_path.c_str());
+#ifdef _WIN32
+  (void)_rmdir(dir);
+#else
+  (void)rmdir(dir);
+#endif
+}
+
 int main() {
   test_xml_parse();
   test_xml_malformed();
@@ -531,6 +816,10 @@ int main() {
   test_plan_addresses();
   test_launch_plan();
   test_plan_mask_jump32_size_rules();
+  test_find_mask_and_jump_encoding();
+  test_apply_launch_plan();
+  test_apply_failure_cases();
+  test_patch_store_roundtrip();
   std::printf("%d checks, %d failures\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;
 }

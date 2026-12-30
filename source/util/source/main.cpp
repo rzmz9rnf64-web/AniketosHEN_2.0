@@ -15,6 +15,7 @@ along with this program; see the file COPYING. If not, see
 <http://www.gnu.org/licenses/>.  */
 
 #include <aniketos/distribution.h>
+#include "apex_patch_hook.hpp"
 #include "bt_audio/service.hpp"
 #include "cheats/cheat_service.hpp"
 #include "connect/presence.hpp"
@@ -120,6 +121,8 @@ int main() {
   aniketos::update::start_boot_check();
 
   aniketos::cheats::CheatService::instance().ensureDir();
+
+  start_apex_patch_hook();
 
   for (;;)
     pause();

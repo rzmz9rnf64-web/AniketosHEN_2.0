@@ -4,18 +4,21 @@
  *   GET  /api/v1/apex/patches                 list imported patch entries
  *   GET  /api/v1/apex/patches/game/{title_id} compatible patches for a game
  *   GET  /api/v1/apex/patches/game/{title_id}/plan  launch plan (ops) for a game
+ *   GET  /api/v1/apex/patches/status          launch hook state + last apply
  *   POST /api/v1/apex/patches/{key}           {"enabled":true|false}
  *   POST /api/v1/apex/patches/reset/{title_id} disable every patch for a game
  *
  * Patch documents are read from /data/apex/patches (ApexHEN) and, read-only,
- * /data/user/patches (ps-patch-system layout). State lives in
- * /data/apex/patches_state.tsv. Nothing here writes to game memory yet; this
- * milestone is import / compatibility / toggle only (see ARCHITECTURE.md). */
+ * /data/user/patches (ps-patch-system layout) through the shared patch store;
+ * state lives in /data/apex/patches_state.tsv. The util launch hook applies
+ * enabled patches when a game starts (apex_patch_hook.cpp). */
 #include "api_common.hpp"
 #include "apex/patches/patch_lines.hpp"
 #include "apex/patches/patch_plan.hpp"
 #include "apex/patches/patch_registry.hpp"
+#include "apex/patches/patch_store.hpp"
 #include "apex/patches/patch_xml.hpp"
+#include "apex_patch_hook.hpp"
 #include "connect/api.hpp"
 #include "connect/bridge.hpp"
 #include "common_utils.h"
@@ -23,10 +26,7 @@
 
 #include <cctype>
 #include <cstdio>
-#include <cstring>
-#include <dirent.h>
 #include <string>
-#include <sys/stat.h>
 #include <vector>
 
 namespace web::api {
@@ -36,90 +36,15 @@ constexpr const char *kPatchDirPrimary = "/data/apex/patches";
 constexpr const char *kPatchDirCompat = "/data/user/patches";
 constexpr const char *kStateDir = "/data/apex";
 constexpr const char *kStatePath = "/data/apex/patches_state.tsv";
-constexpr std::size_t kMaxPatchFile = 4u * 1024u * 1024u;
-constexpr std::size_t kMaxPatchFiles = 512;
 
-struct Loaded {
-  apex::patches::PatchRegistry registry;
-  std::vector<apex::patches::ParseIssue> issues;
-  std::vector<std::string> files;
-};
-
-bool ends_with_xml(const std::string &name) {
-  if (name.size() < 4)
-    return false;
-  std::string tail = name.substr(name.size() - 4);
-  for (char &c : tail)
-    c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-  return tail == ".xml";
-}
-
-bool read_text_file(const std::string &path, std::string *out) {
-  FILE *file = std::fopen(path.c_str(), "rb");
-  if (!file)
-    return false;
-  std::string data;
-  char buffer[8192];
-  for (;;) {
-    const std::size_t got = std::fread(buffer, 1, sizeof(buffer), file);
-    if (got == 0)
-      break;
-    data.append(buffer, got);
-    if (data.size() > kMaxPatchFile) {
-      std::fclose(file);
-      return false;
-    }
-  }
-  std::fclose(file);
-  *out = std::move(data);
-  return true;
-}
-
-bool write_text_file(const std::string &path, const std::string &data) {
-  FILE *file = std::fopen(path.c_str(), "wb");
-  if (!file)
-    return false;
-  const bool ok = data.empty() || std::fwrite(data.data(), 1, data.size(), file) == data.size();
-  std::fclose(file);
-  return ok;
-}
-
-void scan_dir(const char *dir_path, Loaded *loaded) {
-  DIR *dir = opendir(dir_path);
-  if (!dir)
-    return;
-  std::vector<std::string> names;
-  while (const dirent *entry = readdir(dir)) {
-    const std::string name = entry->d_name;
-    if (name == "." || name == ".." || !ends_with_xml(name))
-      continue;
-    names.push_back(name);
-    if (names.size() >= kMaxPatchFiles)
-      break;
-  }
-  closedir(dir);
-  for (const std::string &name : names) {
-    const std::string path = std::string(dir_path) + "/" + name;
-    std::string text;
-    if (!read_text_file(path, &text)) {
-      loaded->issues.push_back({name, "file is unreadable or larger than 4 MiB"});
-      continue;
-    }
-    loaded->files.push_back(path);
-    const auto entries =
-        apex::patches::parse_patch_xml(text, name, loaded->issues);
-    loaded->registry.add_entries(entries);
-  }
-}
+using Loaded = apex::patches::LoadedPatchStore;
 
 Loaded load_all() {
-  Loaded loaded;
-  scan_dir(kPatchDirPrimary, &loaded);
-  scan_dir(kPatchDirCompat, &loaded);
-  std::string state;
-  if (read_text_file(kStatePath, &state))
-    loaded.registry.load_state(state);
-  return loaded;
+  apex::patches::PatchStorePaths paths;
+  paths.primary_dir = kPatchDirPrimary;
+  paths.compat_dir = kPatchDirCompat;
+  paths.state_path = kStatePath;
+  return apex::patches::load_patch_store(paths);
 }
 
 std::string installed_version(const std::string &id) {
@@ -258,6 +183,7 @@ void get_plan(Request &req, Response &res) {
   cJSON *data = cJSON_CreateObject();
   cJSON_AddStringToObject(data, "title_id", id.c_str());
   cJSON_AddStringToObject(data, "installed_version", version.c_str());
+  cJSON_AddStringToObject(data, "module", plan.module.c_str());
   cJSON_AddNumberToObject(data, "default_image_base",
                           static_cast<double>(apex::patches::kDefaultImageBase));
   cJSON *ops = cJSON_CreateArray();
@@ -322,7 +248,7 @@ void toggle_patch(Request &req, Response &res) {
     return;
   }
   make_folders(kStateDir);
-  if (!write_text_file(kStatePath, registry.serialize_state())) {
+  if (!apex::patches::save_patch_state(kStatePath, registry)) {
     fail(res, 500, "write_failed", "Could not save the patch state file.");
     return;
   }
@@ -341,13 +267,54 @@ void reset_title(Request &req, Response &res) {
   apex::patches::PatchRegistry registry = load_all().registry;
   const std::size_t removed = registry.reset_title(id);
   make_folders(kStateDir);
-  if (!write_text_file(kStatePath, registry.serialize_state())) {
+  if (!apex::patches::save_patch_state(kStatePath, registry)) {
     fail(res, 500, "write_failed", "Could not save the patch state file.");
     return;
   }
   cJSON *data = cJSON_CreateObject();
   cJSON_AddStringToObject(data, "title_id", id.c_str());
   cJSON_AddNumberToObject(data, "disabled", static_cast<double>(removed));
+  ok(res, data);
+}
+
+void get_status(Request &, Response &res) {
+  ApexPatchHookStatus hook;
+  apex_patch_hook_snapshot(&hook);
+  cJSON *data = cJSON_CreateObject();
+  cJSON_AddBoolToObject(data, "running", hook.running);
+  cJSON_AddBoolToObject(data, "has_session", hook.has_session);
+  cJSON_AddNumberToObject(data, "pid", hook.pid);
+  cJSON_AddStringToObject(data, "title_id", hook.title_id.c_str());
+  cJSON_AddStringToObject(data, "app_ver", hook.app_ver.c_str());
+  cJSON_AddStringToObject(data, "module", hook.module.c_str());
+  cJSON_AddNumberToObject(data, "map_base",
+                          static_cast<double>(hook.map_base));
+  cJSON_AddNumberToObject(data, "scan_size",
+                          static_cast<double>(hook.scan_size));
+  cJSON_AddStringToObject(data, "stage", hook.stage.c_str());
+  cJSON_AddStringToObject(data, "message", hook.message.c_str());
+  cJSON *applied = cJSON_CreateArray();
+  for (const std::string &key : hook.applied_keys)
+    cJSON_AddItemToArray(applied, cJSON_CreateString(key.c_str()));
+  cJSON_AddItemToObject(data, "applied", applied);
+  cJSON *failed = cJSON_CreateArray();
+  for (const std::string &key : hook.failed_keys)
+    cJSON_AddItemToArray(failed, cJSON_CreateString(key.c_str()));
+  cJSON_AddItemToObject(data, "failed", failed);
+  cJSON *results = cJSON_CreateArray();
+  for (const auto &item : hook.results) {
+    cJSON *entry = cJSON_CreateObject();
+    cJSON_AddStringToObject(entry, "key", item.patch_key.c_str());
+    cJSON_AddNumberToObject(entry, "line",
+                            static_cast<double>(item.line_index));
+    cJSON_AddStringToObject(entry, "kind",
+                            apex::patches::plan_op_kind_name(item.kind));
+    cJSON_AddStringToObject(entry, "status",
+                            apex::patches::op_status_name(item.status));
+    cJSON_AddNumberToObject(entry, "site", static_cast<double>(item.site));
+    cJSON_AddItemToArray(results, entry);
+  }
+  cJSON_AddItemToObject(data, "results", results);
   ok(res, data);
 }
 
@@ -358,6 +325,7 @@ void register_apex_patches() {
   route(Method::Get, "/api/v1/apex/patches/game/{title_id}", Authed, get_game);
   route(Method::Get, "/api/v1/apex/patches/game/{title_id}/plan", Authed,
         get_plan);
+  route(Method::Get, "/api/v1/apex/patches/status", Authed, get_status);
   route(Method::Post, "/api/v1/apex/patches/reset/{title_id}", Authed | Mutating,
         reset_title);
   route(Method::Post, "/api/v1/apex/patches/{key}", Authed | Mutating,
