@@ -560,6 +560,9 @@ public:
   }
 
   uint8_t byte(uint64_t address) const { return bytes_[address - base_]; }
+  const uint8_t *data(uint64_t address) const {
+    return bytes_.data() + (address - base_);
+  }
 
 private:
   bool in_range(uint64_t address, std::size_t length) const {
@@ -681,7 +684,7 @@ static void test_apply_launch_plan() {
   // MaskJump32: E9 into the cave at the site (padded to Size) ...
   CHECK(memory.byte(0x10000410) == 0xE9);
   int32_t into = 0;
-  std::memcpy(&into, &memory.byte(0x10000411), 4);
+  std::memcpy(&into, memory.data(0x10000411), 4);
   CHECK(into == 0x10000800 - (0x10000410 + 5));
   CHECK(memory.byte(0x10000415) == 0x90);
   CHECK(memory.byte(0x10000417) == 0x90);
@@ -691,7 +694,7 @@ static void test_apply_launch_plan() {
   // ... then the E9 back to site + Size right after the cave payload.
   CHECK(memory.byte(0x10000804) == 0xE9);
   int32_t back = 0;
-  std::memcpy(&back, &memory.byte(0x10000805), 4);
+  std::memcpy(&back, memory.data(0x10000805), 4);
   CHECK(back == static_cast<int32_t>((0x10000410 + 8) - (0x10000804 + 5)));
   // The failed patch's second line was skipped; the next patch still ran.
   CHECK(memory.byte(0x10000310) == 0x77);
@@ -775,7 +778,7 @@ static void test_patch_store_roundtrip() {
   paths.primary_dir = dir;
   paths.compat_dir = "apex_store_missing_dir";
   paths.state_path = state_path.c_str();
-  const LoadedPatchStore loaded = load_patch_store(paths);
+  LoadedPatchStore loaded = load_patch_store(paths);
   CHECK(loaded.files.size() == 1);
   CHECK(loaded.registry.size() == 2);
   CHECK(loaded.issues.empty());
@@ -791,7 +794,7 @@ static void test_patch_store_roundtrip() {
   CHECK(loaded.registry.set_enabled(key, true));
   CHECK(save_patch_state(state_path.c_str(), loaded.registry));
 
-  const LoadedPatchStore reloaded = load_patch_store(paths);
+  LoadedPatchStore reloaded = load_patch_store(paths);
   CHECK(reloaded.registry.is_enabled(key));
   CHECK(reloaded.registry.enabled_keys().size() == 1);
   CHECK(reloaded.registry.reset_title("PPSA04609") == 1);
