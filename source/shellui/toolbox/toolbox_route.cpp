@@ -125,6 +125,8 @@ RouteResult resolve_resource(const RouteInput &in) {
     out.page = Page::Connect;
   } else if (is_bt_audio_resource(in.resource)) {
     out.page = Page::BtAudio;
+  } else if (is_apex_patches_resource(in.resource)) {
+    out.page = Page::ApexPatches;
   } else if (is_folder_sort_resource(in.resource)) {
     out.page = Page::FolderSort;
   } else {

@@ -66,6 +66,7 @@ OnPressResult dispatch_toolbox_press(toolbox::OnPressDomain domain,
     run_prefix(onpress_folders_prefix);
     run_exact(onpress_bt_audio_exact);
     run_prefix(onpress_bt_audio_prefix);
+    run_prefix(onpress_apex_patches_prefix);
     break;
   case toolbox::OnPressDomain::Payloads:
   case toolbox::OnPressDomain::PayloadConfig:

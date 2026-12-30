@@ -836,6 +836,9 @@ void append_toolbox_pkg_group(ps5ui::Group& g) {
 void append_toolbox_game_group(ps5ui::Group& g) {
   g.link("id_cheats", toolbox_i18n::tr("cheats.link"), "cheats.xml",
          toolbox_i18n::tr("cheats.link.sub"), kIconCheats)
+      .link("id_apex_patches", toolbox_i18n::tr("apex_patches.link"),
+            "apex_patches.xml", toolbox_i18n::tr("apex_patches.link.sub"),
+            kIconCheats)
       .link("id_kbm", toolbox_i18n::tr("kbm.link"), "kbm.xml",
             toolbox_i18n::tr("kbm.link.sub"), kIconGame)
       .link("id_sprx", toolbox_i18n::tr("sprx.link"), "sprx.xml",

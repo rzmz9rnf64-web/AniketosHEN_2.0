@@ -7,10 +7,12 @@
 
 #include <aniketos/notify.h>
 
+#include <cstdio>
 #include <cstring>
 #include <mutex>
 #include <pthread.h>
 #include <string>
+#include <sys/stat.h>
 #include <unistd.h>
 
 namespace {
@@ -20,13 +22,59 @@ constexpr int kModuleWaitMicros = 20000 * 1000;
 constexpr unsigned int kModuleRetryMicros = 500u * 1000u;
 constexpr uint64_t kMaxScanLimit = 8ull * apex::patches::kDefaultScanLimit;
 
+constexpr const char *kLastApplyDir = "/data/apex";
+constexpr const char *kLastApplyPath = "/data/apex/last_apply.txt";
+
 std::mutex g_hook_mu;
 ApexPatchHookStatus g_hook_status;
 int g_last_pid = 0;
 
+std::string join_keys(const std::vector<std::string> &keys) {
+  std::string out;
+  for (const std::string &key : keys) {
+    if (!out.empty())
+      out.push_back(',');
+    out += key;
+  }
+  return out;
+}
+
+/* Mirrors the last apply result to a small key=value file the ShellUI
+ * Game Patches page reads (the hook state itself lives in util memory). */
+void write_last_apply_file(const ApexPatchHookStatus &status) {
+  (void)mkdir(kLastApplyDir, 0777);
+  std::size_t ops_ok = 0;
+  for (const auto &result : status.results)
+    if (result.status == apex::patches::OpStatus::Applied)
+      ++ops_ok;
+  std::string message = status.message;
+  for (char &c : message)
+    if (c == '\n' || c == '\r')
+      c = ' ';
+  std::string text;
+  text += "stage=" + status.stage + "\n";
+  text += "title_id=" + status.title_id + "\n";
+  text += "app_ver=" + status.app_ver + "\n";
+  text += "module=" + status.module + "\n";
+  text += "pid=" + std::to_string(status.pid) + "\n";
+  text += "ops_ok=" + std::to_string(ops_ok) + "\n";
+  text += "ops_total=" + std::to_string(status.results.size()) + "\n";
+  text += "applied_keys=" + join_keys(status.applied_keys) + "\n";
+  text += "failed_keys=" + join_keys(status.failed_keys) + "\n";
+  text += "message=" + message + "\n";
+  FILE *file = std::fopen(kLastApplyPath, "w");
+  if (!file)
+    return;
+  std::fwrite(text.data(), 1, text.size(), file);
+  std::fclose(file);
+}
+
 void publish_status(const ApexPatchHookStatus &status) {
-  std::lock_guard<std::mutex> lock(g_hook_mu);
-  g_hook_status = status;
+  {
+    std::lock_guard<std::mutex> lock(g_hook_mu);
+    g_hook_status = status;
+  }
+  write_last_apply_file(status);
 }
 
 /* Adapts the cheat memory backend (kernel copyin/copyout) to PlanMemory. */

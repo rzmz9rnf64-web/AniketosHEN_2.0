@@ -34,6 +34,7 @@ constexpr OnPressDomain onpress_domain_for_page(Page page) {
   case Page::OverlayMetricConfig:
   case Page::Kbm:
   case Page::BtAudio:
+  case Page::ApexPatches:
   case Page::FolderSort:
     return OnPressDomain::Root;
   case Page::PayloadCenter:

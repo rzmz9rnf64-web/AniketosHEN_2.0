@@ -20,6 +20,7 @@
 #include "external_sprx_ui.hpp"
 #include "aniketos_shell/toolbox/kbm_toolbox.hpp"
 #include "aniketos_shell/toolbox/bt_audio_page.hpp"
+#include "aniketos_shell/toolbox/apex_patches_page.hpp"
 #include "aniketos_shell/folders/folders.hpp"
 #include "aniketos_shell/system_ui/pin_lock.hpp"
 #include "x5guard/diag.hpp"
@@ -157,6 +158,9 @@ bool toolbox_render_page(const toolbox::RouteResult& route,
     break;
   case toolbox::Page::BtAudio:
     BtAudioPage::GenerateXml(xml);
+    break;
+  case toolbox::Page::ApexPatches:
+    ApexPatchesPage::GenerateXml(xml);
     break;
   case toolbox::Page::FolderSort:
     xml = Folders::FolderSortResourceXml(resource);
