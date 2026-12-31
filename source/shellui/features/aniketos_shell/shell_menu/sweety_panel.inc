@@ -376,6 +376,7 @@ const char *option_icon(OptionId id) {
   case OptionId::RebootConsole: return "iconid_av_transition_effect";
   case OptionId::PowerOff: return "iconid_power";
   case OptionId::UnloadStack: return "iconid_no_operation_allowed";
+  case OptionId::KillStuckApp: return "iconid_power";
   case OptionId::Ds4InPs5Games: return "iconid_game_controller_1";
   case OptionId::DateTimeUpdate: return "iconid_date_time";
   case OptionId::DateTimeSource: return "iconid_list";

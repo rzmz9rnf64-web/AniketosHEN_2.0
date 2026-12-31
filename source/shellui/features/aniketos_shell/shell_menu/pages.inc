@@ -1284,7 +1284,8 @@ void menu_look_pages(Page page, std::vector<Option> &options) {
 void top_level_pages(Page page, std::vector<Option> &options) {
   switch (page) {
   case Page::Main:
-    options = {submenu(Page::ConsoleManagement), submenu(Page::Controller),
+    options = {action(tr("vsh.kill_stuck_app"), OptionId::KillStuckApp),
+               submenu(Page::ConsoleManagement), submenu(Page::Controller),
                submenu(Page::HomeScreen), submenu(Page::SystemCustomize),
                submenu(Page::OSD), submenu(Page::Keyboard),
                submenu(Page::Debug), submenu(Page::Customize),

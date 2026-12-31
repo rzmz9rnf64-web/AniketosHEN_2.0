@@ -279,6 +279,7 @@ enum class OptionId {
   RebootConsole,
   PowerOff,
   UnloadStack,
+  KillStuckApp,
   Ds4InPs5Games,
   GlobalThemeReset,
   ShellOutlineReset,

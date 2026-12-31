@@ -1,3 +1,43 @@
+struct KillAppStatus {
+  int32_t appId;
+  int32_t launchRequestAppId;
+  int32_t appType;
+  int32_t appAttr;
+  char titleId[128];
+  uint32_t appCategoryType;
+};
+extern "C" int sceLncUtilGetAppStatusList(KillAppStatus *outStatusList,
+                                            uint32_t numEntries,
+                                            uint32_t *outEntries);
+extern "C" uint32_t sceLncUtilKillApp(uint32_t appId);
+
+int kill_stuck_apps() {
+  int closed = 0;
+  std::string running;
+  int running_id = -1;
+  if (Get_Running_App_TID(running, running_id) && running_id >= 0) {
+    if (static_cast<int>(sceLncUtilKillApp(
+            static_cast<uint32_t>(running_id))) >= 0)
+      ++closed;
+  }
+  KillAppStatus statuses[24]{};
+  uint32_t count = 0;
+  if (sceLncUtilGetAppStatusList(statuses, 24, &count) >= 0) {
+    if (count > 24)
+      count = 24;
+    for (uint32_t i = 0; i < count; ++i) {
+      const KillAppStatus &entry = statuses[i];
+      if (entry.appId <= 0 || entry.appType != 5 ||
+          entry.appId == running_id || entry.titleId[0] == '\0')
+        continue;
+      if (static_cast<int>(sceLncUtilKillApp(
+              static_cast<uint32_t>(entry.appId))) >= 0)
+        ++closed;
+    }
+  }
+  return closed;
+}
+
 struct Aside {
   bool waiting = false;
   bool seen = false;
@@ -830,6 +870,16 @@ void run_power_action(const Option &option) {
     if (AniketosRuntime::service_available(false, "stack-shutdown"))
       IPC_Client::getInstance(false).ShutdownStack();
     break;
+  case OptionId::KillStuckApp: {
+    const int closed = kill_stuck_apps();
+    if (closed > 0) {
+      notify("notify.vsh.kill_stuck.done", closed);
+      Hide();
+    } else {
+      notify("notify.vsh.kill_stuck.none");
+    }
+    break;
+  }
   default:
     break;
   }
