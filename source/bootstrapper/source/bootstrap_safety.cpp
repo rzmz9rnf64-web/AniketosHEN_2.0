@@ -44,9 +44,10 @@ constexpr LogTail kTails[] = {
 const char *level_effect(aniketos_boot_level level) {
   switch (level) {
   case ANIKETOS_BOOT_SAFE:
-    return "data import, auto-start payloads and a custom kstuff.elf skipped";
+    return "data import and a custom kstuff.elf skipped; payloads still "
+           "auto-start";
   case ANIKETOS_BOOT_MINIMAL:
-    return "as safe, and kstuff not loaded";
+    return "as safe, plus payloads skipped and kstuff not loaded";
   case ANIKETOS_BOOT_RECOVERY:
     return "as minimal, and the daemon not started (nothing injected into "
            "ShellUI)";

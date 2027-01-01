@@ -145,7 +145,11 @@ int main(void) {
     return launch_result;
   }
 
-  if (level == ANIKETOS_BOOT_NORMAL) {
+  /* Safe level lifts the crash guard but is not a recovery boot: keep the
+     user's autostart payloads (ShadowMountPlus, Orbit, websrv, ftpsrv,
+     PS5 Library, ...) coming up so app launch hooks never go missing after
+     an unclean restart. Minimal and recovery still skip them. */
+  if (level == ANIKETOS_BOOT_NORMAL || level == ANIKETOS_BOOT_SAFE) {
     wait_toolbox_ready();
     bootstrap_payload_autostart(config.payload_autostart_enabled);
   }
